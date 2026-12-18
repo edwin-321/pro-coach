@@ -592,8 +592,8 @@ function nextMon(m){ return monday(m + 8*864e5); }
 /* ---------- Wochenzählung ----------
    Ziel: 13 Wochen. 3 sind gutgeschrieben, gezählt wird ab Montag, 14. Dezember 2026.
    Eine Woche (Mo–So) zählt mit mindestens 3 Trainingstagen.
-   Weniger als 3: Hätte sie an genug Tagen ohne Krankheit trainieren können (Trainingstage + freie Tage >= 3),
-   wird auf 3 zurückgesetzt. Sonst pausiert die Woche: zählt nicht, setzt aber nichts zurück.
+   Weniger als 3: Gab es auch nur einen Tag ohne Training und ohne Krankheit (an dem sie hätte gehen können),
+   wird auf 3 zurückgesetzt. War sie an allen Tagen ohne Training krank, pausiert die Woche: zählt nicht, setzt aber nichts zurück.
    Nur der Grund "Krank oder schlecht gefühlt" entschuldigt einen Tag. Ein Tag ohne Grund gilt als frei. */
 var START = new Date(2026,11,14).getTime(), BONUS = 3;
 function addDays(t,n){ var d = new Date(t); d.setDate(d.getDate()+n); return d.getTime(); }
@@ -608,7 +608,7 @@ function evalWeek(m,dm,now){
     else { st = n ? "reason" : (k === today ? "today" : "missing"); w.F++; if(st === "missing") w.miss++; }
     w.days.push({t:t,k:k,st:st,tr:tr,n:n});
   }
-  w.st = w.T >= 3 ? "ok" : (!w.ended ? "run" : (w.T + w.F >= 3 ? "reset" : "pause"));
+  w.st = w.T >= 3 ? "ok" : (!w.ended ? "run" : (w.F > 0 ? "reset" : "pause"));
   return w;
 }
 function chain(){
@@ -640,16 +640,20 @@ function weekExplain(w){
   if(w.st === "ok") return t+". Die Woche zählt.";
   if(w.st === "run") return curWeekText(w);
   var e = w.E ? ", "+w.E+(w.E===1?" Tag":" Tage")+" krank" : "";
-  var f = w.F+(w.F===1?" Tag":" Tage")+" ohne Krankheit"+(w.miss ? " (davon "+w.miss+" ohne Grund)" : "");
-  var fd = w.F+(w.F===1?" Tag":" Tagen")+" ohne Krankheit"+(w.miss ? " (davon "+w.miss+" ohne Grund)" : "");
-  if(w.st === "reset") return t+e+". An "+fd+" wäre Zeit gewesen, also hätten 3 Trainings gepasst. Zurückgesetzt auf "+BONUS+" von "+GOAL+".";
-  return t+e+". Nur "+f+" übrig, damit waren keine 3 Trainings möglich. Die Woche zählt nicht, aber es wird nichts zurückgesetzt.";
+  var fd = w.F+(w.F===1?" Tag":" Tagen")+(w.miss ? " (davon "+w.miss+" ohne Grund)" : "");
+  if(w.st === "reset") return t+e+". An "+fd+" hättest du gehen können und bist nicht gegangen. Zurückgesetzt auf "+BONUS+" von "+GOAL+".";
+  return t+e+". "+(w.T ? "An allen anderen Tagen warst du krank." : "Du warst die ganze Woche krank.")+" Die Woche zählt nicht, aber es wird nichts zurückgesetzt.";
 }
 function curWeekText(w){
   if(w.st === "ok") return "Diese Woche hat schon "+w.T+" Trainingstage und zählt.";
   var need = 3 - w.T, left = w.days.filter(function(d){ return d.st === "future" || d.st === "today"; }).length;
   var txt = "Diese Woche: "+w.T+" von 3 Trainingstagen. Noch "+need+" nötig, "+left+(left===1?" Tag":" Tage")+" übrig (bis Sonntag).";
-  if(left < need) txt += " Drei schaffst du diese Woche nicht mehr. Waren genug Tage ohne Krankheit dabei, wird am Sonntag auf "+BONUS+" zurückgesetzt. Sonst pausiert die Woche.";
+  // Tage ohne Training und ohne Krankheit, die schon vorbei oder mit Grund belegt sind
+  var past = w.days.filter(function(d){ return d.st === "missing" || d.st === "reason"; }).length;
+  if(left < need){
+    txt += past ? " Drei schaffst du diese Woche nicht mehr, und an "+past+(past===1?" Tag":" Tagen")+" hättest du gehen können. Am Sonntag geht es zurück auf "+BONUS+"."
+                : " Drei schaffst du diese Woche nicht mehr. Damit es keinen Reset gibt, musst du an jedem übrigen Tag trainieren oder krank sein.";
+  } else if(past) txt += " Achtung: An "+past+(past===1?" Tag":" Tagen")+" hättest du schon gehen können. Schaffst du keine 3, geht es zurück auf "+BONUS+".";
   return txt;
 }
 function checkReward(){
@@ -1108,13 +1112,13 @@ function viewWeeks(){
        '<p class="small">'+curWeekText(ch.cur)+'</p></section>';
   h += missingCard();
   h += '<section class="card stack"><details'+(ui.rulesOpen?' open':'')+' id="rulesBox"><summary>So wird gezählt</summary><ul class="rules" style="padding-top:8px">' +
-       '<li>Eine Woche geht von Montag bis Sonntag.</li>' +
-       '<li>Mit mindestens <b>3 Trainingstagen</b> zählt die Woche. Zwei Trainings am selben Tag sind ein Trainingstag. Cardio zählt auch.</li>' +
-       '<li>Hat die Woche noch keine 3 Trainingstage, trägst du für <b>jeden Tag ohne Training einen Grund</b> ein.</li>' +
-       '<li>Nur <b>„Krank oder schlecht gefühlt“</b> entschuldigt einen Tag. Andere Gründe werden gespeichert, entschuldigen aber nicht. Ein Tag ohne Grund zählt wie ein freier Tag.</li>' +
-       '<li><b>Reset:</b> Weniger als 3 Trainingstage, obwohl genug Tage ohne Krankheit da waren. Dann geht es zurück auf '+BONUS+' von '+GOAL+'.</li>' +
-       '<li><b>Pausiert:</b> Weniger als 3 Trainingstage, weil an den übrigen Tagen Krankheit war. Die Woche zählt nicht, aber es wird nichts zurückgesetzt.</li>' +
-       '<li>'+BONUS+' Wochen sind dir gutgeschrieben. Gezählt wird ab Montag, 14. Dezember 2026. Danach brauchst du noch '+(GOAL-BONUS)+' Wochen am Stück.</li>' +
+       '<li><b>3 Trainingstage pro Woche</b> (Montag bis Sonntag), dann zählt die Woche.</li>' +
+       '<li>An jedem Tag ohne Training schreibst du kurz, <b>warum</b>.</li>' +
+       '<li>Keine 3 geschafft, aber <b>an allen anderen Tagen krank</b>? Okay. Die Woche zählt nicht, aber du verlierst nichts.</li>' +
+       '<li>Keine 3 geschafft und <b>auch nur ein Tag</b>, an dem du hättest gehen können? Dann geht es <b>zurück auf '+BONUS+' von '+GOAL+'</b>.</li>' +
+       '<li>Als Entschuldigung zählt nur <b>krank oder schlecht gefühlt</b>. Ein Tag ohne Grund zählt so, als hättest du gehen können.</li>' +
+       '<li>'+BONUS+' Wochen hast du schon. Noch <b>'+(GOAL-BONUS)+' Wochen am Stück</b>, dann gehören die Kopfhörer dir. Gezählt wird ab Montag, 14. Dezember.</li>' +
+       '<li>Gut zu wissen: Zwei Trainings am selben Tag sind ein Trainingstag. Cardio zählt mit.</li>' +
        '<li>Tipp auf einen Tag, um zu sehen, was dort eingetragen ist, oder um einen Grund einzutragen.</li></ul></details></section>';
   ch.weeks.slice().reverse().forEach(function(w){
     h += '<section class="card stack"><div class="row between"><div><div class="label">Woche '+(ch.weeks.indexOf(w)+1)+'</div><h3>'+weekLabel(w.m)+'</h3></div><span class="st '+w.st+'">'+ST_TXT[w.st]+'</span></div>' +

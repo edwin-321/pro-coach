@@ -93,6 +93,24 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .hist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .hist li:first-child{border-top:0}
 .hist b{display:block;font-weight:600}
+/* Wochenübersicht */
+.st{display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--good-soft);color:var(--good)}
+.st.reset{background:var(--accent-soft);color:var(--accent)}
+.st.pause{background:var(--warn-soft);color:var(--warn)}
+.st.run,.st.pre{background:var(--bg);color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:4px 0;border-radius:10px;border:2px solid var(--line);font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.2;text-align:center}
+.dc b{font-size:13px;color:var(--ink)}
+.dc em{font-style:normal;font-size:10px}
+.dc.train{background:var(--good-soft);border-color:transparent}.dc.train em{color:var(--good)}
+.dc.sick{background:var(--warn-soft);border-color:transparent}.dc.sick em{color:var(--warn)}
+.dc.missing{border-color:var(--accent);border-style:dashed}.dc.missing em{color:var(--accent)}
+.dc.today{border-color:var(--ink)}
+.dc.future{opacity:.45}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.big{font:800 34px var(--display);font-variant-numeric:tabular-nums}
+.alert{border-color:var(--accent)}
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .plan li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
 .plan li:first-child{border-top:0;padding-top:4px}
@@ -137,7 +155,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14.5px;font-weight:7
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--surface);border-top:2px solid var(--line);
   padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
 .dock .in{max-width:520px;margin:0 auto}
-.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tabs button{min-height:48px;border-radius:14px;font-weight:700;font-size:15px;color:var(--muted)}
 .tabs button[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 
@@ -264,7 +282,7 @@ var KEY = "pocoach.v1";
 
 /* ---------- Speicher ---------- */
 var storageOk = true;
-var state = {v:1,sessions:[],swaps:{},draft:null,reward:0,backupAt:0};
+var state = {v:1,sessions:[],swaps:{},draft:null,reward:0,backupAt:0,notes:{},log:[]};
 function load(){
   // Einmaliger Neustart: die Test-Einträge der ersten Version werden beiseitegelegt, alle fangen bei null an.
   try{
@@ -280,6 +298,7 @@ function load(){
     if(raw){ var s = clean(JSON.parse(raw)); if(s) state = s; }
   }catch(e){ storageOk = false; }
   try{ localStorage.setItem(KEY+".t","1"); }catch(e){ storageOk = false; }
+  if(!state.log.length){ logIt("Neue Wochenzählung: 3 Wochen gutgeschrieben, gezählt wird ab Mo., 14. Dez."); save(); }
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ storageOk = false; }
@@ -294,17 +313,31 @@ function keepData(){
     st.persisted().then(function(p){ if(!p) return st.persist(); }).catch(function(){});
   }catch(e){}
 }
+// wann ein Training eingetragen wurde (fehlt bei Einträgen vor dem 18. Dez. 2026)
+function withAdded(o,x){ var a = numOr(x && x.added,0); if(a) o.added = a; return o; }
+var REASONS = {sick:"Krank oder schlecht gefühlt",rest:"Ruhetag",time:"Keine Zeit",other:"Anderer Grund"};
+var REASON_SHORT = {sick:"krank",rest:"Ruhe",time:"Zeit",other:"Grund"};
 function numOr(x,d){ x = Number(x); return isFinite(x) && x >= 0 ? x : d; }
 // nimmt nur bekannte Felder und Zahlen an
 function clean(s){
   if(!s || typeof s !== "object" || !Array.isArray(s.sessions)) return null;
-  var out = {v:1,sessions:[],swaps:{},draft:null,reward:numOr(s.reward,0),backupAt:numOr(s.backupAt,0)};
+  var out = {v:1,sessions:[],swaps:{},draft:null,reward:numOr(s.reward,0),backupAt:numOr(s.backupAt,0),notes:{},log:[]};
+  // Gründe für Tage ohne Training, je Tag (JJJJ-MM-TT)
+  if(s.notes && typeof s.notes === "object"){
+    Object.keys(s.notes).forEach(function(k){
+      var n = s.notes[k]; if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !n || !REASONS[n.r]) return;
+      out.notes[k] = {r:n.r, text:String(n.text||"").slice(0,200), at:numOr(n.at,0)};
+    });
+  }
+  // Protokoll: was wann eingetragen, nachgetragen oder gelöscht wurde
+  if(Array.isArray(s.log)) s.log.forEach(function(e){ if(e && numOr(e.at,0) && e.txt) out.log.push({at:numOr(e.at,0),txt:String(e.txt).slice(0,300)}); });
+  out.log.sort(function(a,b){ return a.at - b.at; }); if(out.log.length > 1000) out.log = out.log.slice(-1000);
   s.sessions.forEach(function(x){
     if(!x) return;
     var t = Number(x.date); if(!isFinite(t)) return;
     if(x.day === "K"){
       var c = x.cardio, m = Math.round(numOr(c && c.min,0));
-      if(c && CARDIO[c.act] && LVL[c.lvl] && m > 0) out.sessions.push({date:t,day:"K",entries:[],cardio:{act:c.act,min:m,lvl:c.lvl}});
+      if(c && CARDIO[c.act] && LVL[c.lvl] && m > 0) out.sessions.push(withAdded({date:t,day:"K",entries:[],cardio:{act:c.act,min:m,lvl:c.lvl}},x));
       return;
     }
     if(!DAYS[x.day] || !Array.isArray(x.entries)) return;
@@ -314,7 +347,7 @@ function clean(s){
       var sets = e.sets.map(function(z){ return {w:numOr(z && z.w,0), r:Math.round(numOr(z && z.r,0))}; }).filter(function(z){ return z.r > 0; });
       if(sets.length) entries.push({ex:e.ex,sets:sets});
     });
-    if(entries.length) out.sessions.push({date:t,day:x.day,entries:entries});
+    if(entries.length) out.sessions.push(withAdded({date:t,day:x.day,entries:entries},x));
   });
   out.sessions.sort(function(a,b){ return a.date - b.date; });
   if(s.swaps && typeof s.swaps === "object"){
@@ -346,22 +379,27 @@ function packState(){
   return {v:2,
     s:state.sessions.map(function(x){
       var t = Math.floor(x.date/1000);
-      if(x.cardio) return [t,"K",x.cardio.act,x.cardio.min,x.cardio.lvl];
-      return [t,x.day,x.entries.map(function(e){ var a = [e.ex]; e.sets.forEach(function(z){ a.push(z.w,z.r); }); return a; })];
+      var a = x.added ? Math.floor(x.added/1000) : 0;
+      if(x.cardio) return [t,"K",x.cardio.act,x.cardio.min,x.cardio.lvl,a];
+      return [t,x.day,x.entries.map(function(e){ var a = [e.ex]; e.sets.forEach(function(z){ a.push(z.w,z.r); }); return a; }),a];
     }),
+    n:Object.keys(state.notes).map(function(k){ var n = state.notes[k]; return [k,n.r,n.text,Math.floor(n.at/1000)]; }),
+    l:state.log.slice(-300).map(function(e){ return [Math.floor(e.at/1000),e.txt]; }),
     w:state.swaps, r:state.reward ? Math.floor(state.reward/1000) : 0};
 }
 function unpack(o){
   if(!o || o.v !== 2 || !Array.isArray(o.s)) return null;
   var sessions = o.s.map(function(a){
     if(!Array.isArray(a)) return null;
-    if(a[1] === "K") return {date:a[0]*1000,day:"K",entries:[],cardio:{act:a[2],min:a[3],lvl:a[4]}};
-    return {date:a[0]*1000,day:a[1],entries:(Array.isArray(a[2])?a[2]:[]).map(function(e){
+    if(a[1] === "K") return {date:a[0]*1000,day:"K",entries:[],cardio:{act:a[2],min:a[3],lvl:a[4]},added:(a[5]||0)*1000};
+    return {date:a[0]*1000,day:a[1],added:(a[3]||0)*1000,entries:(Array.isArray(a[2])?a[2]:[]).map(function(e){
       var sets = []; if(Array.isArray(e)) for(var i=1;i+1<e.length;i+=2) sets.push({w:e[i],r:e[i+1]});
       return {ex:Array.isArray(e)?e[0]:"",sets:sets};
     })};
   });
-  return clean({sessions:sessions,swaps:o.w||{},reward:(o.r||0)*1000});
+  var notes = {}; (Array.isArray(o.n)?o.n:[]).forEach(function(a){ if(Array.isArray(a)) notes[a[0]] = {r:a[1],text:a[2],at:(a[3]||0)*1000}; });
+  var log = (Array.isArray(o.l)?o.l:[]).map(function(a){ return Array.isArray(a) ? {at:(a[0]||0)*1000,txt:a[1]} : null; });
+  return clean({sessions:sessions,swaps:o.w||{},reward:(o.r||0)*1000,notes:notes,log:log});
 }
 function b64(bytes){
   var str = "", i; for(i=0;i<bytes.length;i+=8192) str += String.fromCharCode.apply(null, bytes.subarray(i,i+8192));
@@ -397,6 +435,11 @@ function mergeIn(b){
   state.sessions.sort(function(a,c){ return a.date - c.date; });
   if(!state.reward && b.reward) state.reward = b.reward;
   Object.keys(b.swaps).forEach(function(k){ if(!state.swaps[k]) state.swaps[k] = b.swaps[k]; });
+  var nAdded = 0; Object.keys(b.notes).forEach(function(k){ if(!state.notes[k]){ state.notes[k] = b.notes[k]; nAdded++; } });
+  var seenLog = {}; state.log.forEach(function(e){ seenLog[Math.floor(e.at/1000)+"|"+e.txt] = 1; });
+  b.log.forEach(function(e){ if(!seenLog[Math.floor(e.at/1000)+"|"+e.txt]) state.log.push(e); });
+  state.log.sort(function(a,c){ return a.at - c.at; });
+  logIt("Sicherung eingespielt: "+added+(added===1?" Training":" Trainings")+(nAdded?" und "+nAdded+(nAdded===1?" Grund":" Gründe"):"")+" ergänzt");
   save(); return added;
 }
 function backupDue(){ return state.sessions.length > 0 && Date.now() - (state.backupAt || 0) > 7*864e5; }
@@ -546,12 +589,72 @@ function daysIn(m){
 function weekCount(){ return daysIn(monday(Date.now())); }
 function prevMon(m){ return monday(m - 3*864e5); }
 function nextMon(m){ return monday(m + 8*864e5); }
-// volle Wochen in Folge; die laufende Woche zählt, sobald sie voll ist, und unterbricht vorher nichts
-function streak(){
-  var m = monday(Date.now()), n = 0;
-  if(daysIn(m) >= 3) n++;
-  for(var a = prevMon(m); daysIn(a) >= 3; a = prevMon(a)) n++;
-  return n;
+/* ---------- Wochenzählung ----------
+   Ziel: 13 Wochen. 3 sind gutgeschrieben, gezählt wird ab Montag, 14. Dezember 2026.
+   Eine Woche (Mo–So) zählt mit mindestens 3 Trainingstagen.
+   Weniger als 3: Hätte sie an genug Tagen ohne Krankheit trainieren können (Trainingstage + freie Tage >= 3),
+   wird auf 3 zurückgesetzt. Sonst pausiert die Woche: zählt nicht, setzt aber nichts zurück.
+   Nur der Grund "Krank oder schlecht gefühlt" entschuldigt einen Tag. Ein Tag ohne Grund gilt als frei. */
+var START = new Date(2026,11,14).getTime(), BONUS = 3;
+function addDays(t,n){ var d = new Date(t); d.setDate(d.getDate()+n); return d.getTime(); }
+function dayMap(){ var m = {}; state.sessions.forEach(function(x){ var k = isoDay(x.date); (m[k] = m[k] || []).push(x); }); return m; }
+function evalWeek(m,dm,now){
+  var w = {m:m,days:[],T:0,E:0,F:0,miss:0,ended:addDays(m,7) <= now}, today = isoDay(now);
+  for(var i=0;i<7;i++){
+    var t = addDays(m,i), k = isoDay(t), tr = dm[k] || [], n = state.notes[k], st;
+    if(tr.length){ st = "train"; w.T++; }
+    else if(t > now) st = "future";
+    else if(n && n.r === "sick"){ st = "sick"; w.E++; }
+    else { st = n ? "reason" : (k === today ? "today" : "missing"); w.F++; if(st === "missing") w.miss++; }
+    w.days.push({t:t,k:k,st:st,tr:tr,n:n});
+  }
+  w.st = w.T >= 3 ? "ok" : (!w.ended ? "run" : (w.T + w.F >= 3 ? "reset" : "pause"));
+  return w;
+}
+function chain(){
+  var now = Date.now(), dm = dayMap(), weeks = [], c = 0, cur = monday(now);
+  for(var m = START; m <= cur; m = addDays(m,7)){
+    var w = evalWeek(m,dm,now);
+    if(w.st === "ok") c++; else if(w.st === "reset") c = 0;
+    w.after = Math.min(GOAL, BONUS + c); weeks.push(w);
+  }
+  return {weeks:weeks,total:Math.min(GOAL, BONUS + c),cur:weeks[weeks.length-1] || evalWeek(cur,dm,now)};
+}
+// Wochen auf dem Weg zu den Kopfhörern (inklusive der 3 gutgeschriebenen)
+function streak(){ return chain().total; }
+// Tage ohne Training und ohne Grund in Wochen, die noch keine 3 Trainings haben (heute zählt noch nicht)
+function missingDays(){
+  var out = []; chain().weeks.forEach(function(w){ if(w.st !== "ok") w.days.forEach(function(d){ if(d.st === "missing") out.push(d.k); }); });
+  return out;
+}
+function logIt(txt){ state.log.push({at:Date.now(),txt:txt}); if(state.log.length > 1000) state.log = state.log.slice(-1000); }
+function timeStr(t){ return new Date(t).toLocaleString("de-DE",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+function keyTime(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2], 12).getTime(); }
+function weekLabel(m){
+  var a = new Date(m), b = new Date(addDays(m,6));
+  return a.getDate()+"."+(a.getMonth()===b.getMonth()?"":" "+a.toLocaleDateString("de-DE",{month:"short"}))+"–"+b.getDate()+". "+b.toLocaleDateString("de-DE",{month:"short"});
+}
+var ST_TXT = {ok:"zählt",reset:"Reset",pause:"pausiert",run:"läuft"};
+function weekExplain(w){
+  var t = w.T+(w.T===1?" Trainingstag":" Trainingstage");
+  if(w.st === "ok") return t+". Die Woche zählt.";
+  if(w.st === "run") return curWeekText(w);
+  var e = w.E ? ", "+w.E+(w.E===1?" Tag":" Tage")+" krank" : "";
+  var f = w.F+(w.F===1?" Tag":" Tage")+" ohne Krankheit"+(w.miss ? " (davon "+w.miss+" ohne Grund)" : "");
+  var fd = w.F+(w.F===1?" Tag":" Tagen")+" ohne Krankheit"+(w.miss ? " (davon "+w.miss+" ohne Grund)" : "");
+  if(w.st === "reset") return t+e+". An "+fd+" wäre Zeit gewesen, also hätten 3 Trainings gepasst. Zurückgesetzt auf "+BONUS+" von "+GOAL+".";
+  return t+e+". Nur "+f+" übrig, damit waren keine 3 Trainings möglich. Die Woche zählt nicht, aber es wird nichts zurückgesetzt.";
+}
+function curWeekText(w){
+  if(w.st === "ok") return "Diese Woche hat schon "+w.T+" Trainingstage und zählt.";
+  var need = 3 - w.T, left = w.days.filter(function(d){ return d.st === "future" || d.st === "today"; }).length;
+  var txt = "Diese Woche: "+w.T+" von 3 Trainingstagen. Noch "+need+" nötig, "+left+(left===1?" Tag":" Tage")+" übrig (bis Sonntag).";
+  if(left < need) txt += " Drei schaffst du diese Woche nicht mehr. Waren genug Tage ohne Krankheit dabei, wird am Sonntag auf "+BONUS+" zurückgesetzt. Sonst pausiert die Woche.";
+  return txt;
+}
+function checkReward(){
+  if(!state.reward && streak() >= GOAL){ state.reward = Date.now(); logIt("13 von 13 Wochen erreicht: Kopfhörer verdient"); save(); return true; }
+  return false;
 }
 function weekStats(){
   var full = 0, best = 0, run = 0;
@@ -670,11 +773,13 @@ var ui = {tab:"train",day:null,summary:null,planOpen:false};
 var app = document.getElementById("app"), dock = document.getElementById("dock"), sheet = document.getElementById("sheet");
 
 function render(){
+  if(!state.draft) checkReward();
   var html;
   if(isCardio()) html = viewCardio();
   else if(state.draft) html = viewWorkout();
   else if(ui.summary) html = viewSummary();
   else if(ui.tab === "progress") html = viewProgress();
+  else if(ui.tab === "weeks") html = viewWeeks();
   else html = viewHome();
   app.innerHTML = html;
   renderDock();
@@ -697,7 +802,7 @@ function renderDock(){
     tick(); return;
   }
   if(ui.summary){ dock.innerHTML = '<div class="in"><button class="btn" data-act="closeSummary">Weiter</button></div>'; return; }
-  var tabs = [["train","Training"],["progress","Fortschritt"]];
+  var tabs = [["train","Training"],["weeks","Wochen"],["progress","Fortschritt"]];
   dock.innerHTML = '<nav class="in tabs" aria-label="Bereiche">' + tabs.map(function(t){
     return '<button data-act="tab" data-tab="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>';
   }).join("") + '</nav>';
@@ -708,9 +813,10 @@ function viewHome(){
   var dots = ""; for(var i=0;i<3;i++) dots += '<span class="dot'+(i<wc?' on':'')+'"></span>';
   var weekTxt = wc >= 3 ? "Wochenziel geschafft" : wc + " von 3 Trainings diese Woche";
   var mins = Math.round(D.slots.reduce(function(m,s){ return m + s.sets; },0)*3/5)*5;
-  var h = '<header class="row between"><h1>Pro-Trainer</h1><div class="chips"><span class="chip fire'+(st?'':' off')+'" role="img" aria-label="'+st+' volle Wochen in Folge">'+FLAME+st+'</span><span class="chip" role="img" aria-label="'+x+' XP">'+STAR+de(x)+'</span></div></header>';
+  var h = '<header class="row between"><h1>Pro-Trainer</h1><div class="chips"><span class="chip fire'+(st?'':' off')+'" role="img" aria-label="'+st+' von '+GOAL+' Wochen">'+FLAME+st+'/'+GOAL+'</span><span class="chip" role="img" aria-label="'+x+' XP">'+STAR+de(x)+'</span></div></header>';
   if(!storageOk) h += '<p class="notice">Dieser Browser speichert gerade nichts dauerhaft (zum Beispiel im privaten Modus). Deine Einträge wären nach dem Schließen weg.</p>';
   h += '<div class="say">'+mascot(wc>=3?"cheer":"normal")+'<p class="bubble">'+DAILY[Math.floor(Date.now()/864e5) % DAILY.length]+'</p></div>';
+  h += missingCard();
   var seg = '<div class="seg four" role="group" aria-label="Trainingstag">' + ORDER.concat("K").map(function(k){
          return '<button data-act="day" data-day="'+k+'" aria-pressed="'+(k===day)+'">'+(k==="K"?'Cardio':'Tag '+k)+'</button>';
        }).join("") + '</div>';
@@ -741,9 +847,18 @@ function viewHome(){
   return h + goalCard(gw);
 }
 function goalCard(gw){
+  var ch = chain();
   return '<section class="card stack goal"><div class="row between"><div><div class="label">Dein Ziel</div><h3>'+(state.reward?'Kopfhörer verdient':'Neue Kopfhörer')+'</h3></div><span class="small muted num">'+gw+' von '+GOAL+' Wochen</span></div>' +
        '<div class="row"><div class="bar"><i style="width:'+(gw/GOAL*100)+'%"></i></div><span class="prize'+(state.reward?' won':'')+'">'+HEAD+'</span></div>' +
-       '<p class="small muted">'+(state.reward ? 'Du warst 13 Wochen lang jede Woche mindestens dreimal trainieren. Die Kopfhörer gehören dir.' : 'Jede Woche mit 3 Trainings bringt dich ein Stück weiter. Nach 13 Wochen in Folge gehören die Kopfhörer dir.')+'</p></section>';
+       '<p class="small muted">'+(state.reward ? 'Du hast die 13 Wochen geschafft. Die Kopfhörer gehören dir.' : curWeekText(ch.cur))+'</p>' +
+       '<button class="link" data-act="tab" data-tab="weeks" style="align-self:flex-start">Alle Wochen und Regeln ansehen</button></section>';
+}
+function missingCard(){
+  var miss = missingDays(); if(!miss.length) return "";
+  var k = miss[0];
+  return '<section class="card stack alert"><div><div class="label">Noch offen</div><h3>Warum kein Training am '+dateStr(keyTime(k))+'?</h3></div>' +
+    '<p class="small muted">Solange eine Woche keine 3 Trainingstage hat, braucht jeder Tag ohne Training einen Grund. Nur „Krank oder schlecht gefühlt“ entschuldigt den Tag.'+(miss.length>1?' Insgesamt '+miss.length+' Tage offen.':'')+'</p>' +
+    '<button class="btn" data-act="noteOpen" data-k="'+k+'">Grund eintragen</button></section>';
 }
 
 function startDraft(day,past){
@@ -849,8 +964,9 @@ function finishCardio(m){
   var past = state.draft.past || 0, now = past || Date.now(), m0 = monday(now);
   var x0 = xp(), l0 = level(x0).n, w0 = daysIn(m0), won = false;
   state.draft = null;
-  addSession({date:now,day:"K",entries:[],cardio:{act:c.act,min:m,lvl:c.lvl}});
-  if(!state.reward && streak() >= GOAL){ state.reward = Date.now(); won = true; }
+  addSession({date:now,day:"K",entries:[],cardio:{act:c.act,min:m,lvl:c.lvl},added:Date.now()});
+  logIt((past ? "Nachgetragen für "+dateStr(now)+": " : "Gespeichert: ")+"Cardio · "+CARDIO[c.act].n+", "+m+" Min.");
+  won = checkReward();
   var x1 = xp(), L = level(x1);
   ui.summary = {cardio:true,past:past,act:c.act,lvl:c.lvl,mins:m,count:l.length+1,
     weekMins:cardioMins(cardioList().filter(function(s){ return monday(s.date) === m0; })),
@@ -895,8 +1011,9 @@ function finish(){
   state.draft = null;
   if(entries.length){
     var x0 = xp(), l0 = level(x0).n, w0 = daysIn(m0), won = false;
-    addSession({date:when,day:dr.day,entries:entries});
-    if(!state.reward && streak() >= GOAL){ state.reward = Date.now(); won = true; }
+    addSession({date:when,day:dr.day,entries:entries,added:Date.now()});
+    logIt((past ? "Nachgetragen für "+dateStr(when)+": " : "Gespeichert: ")+"Tag "+dr.day+" · "+DAYS[dr.day].title+", "+sets+(sets===1?" Satz":" Sätze"));
+    won = checkReward();
     var x1 = xp(), L = level(x1);
     ui.summary = {day:dr.day,past:past,ex:entries.length,sets:sets,vol:Math.round(vol),mins:mins,records:past?[]:records,
       gain:x1-x0,levelUp:L.n>l0?L.title:"",weekDone:w0<3&&daysIn(m0)>=3,won:won,backupDue:backupDue()};
@@ -907,7 +1024,7 @@ function finish(){
 function viewSummary(){
   var s = ui.summary, wc = weekCount(), gw = goalWeeks(), st = streak();
   var h = '<header class="stack" style="align-items:center;text-align:center;padding-top:12px">'+mascot("cheer","lg")+'<h1>'+pick(HEADLINES)+'</h1>' +
-          '<div class="chips" style="justify-content:center"><span class="chip" id="xpGain">+'+de(s.gain)+' XP</span><span class="chip fire'+(st?'':' off')+'">'+FLAME+(st===1?'1 volle Woche':st+' volle Wochen')+'</span></div>' +
+          '<div class="chips" style="justify-content:center"><span class="chip" id="xpGain">+'+de(s.gain)+' XP</span><span class="chip fire'+(st?'':' off')+'">'+FLAME+st+' von '+GOAL+' Wochen</span></div>' +
           '<p class="muted">'+(s.past ? 'Am '+dateStr(s.past)+' nachgetragen. In der Woche sind es jetzt '+daysIn(monday(s.past))+' von 3 Trainings.' : (wc>=3?"Wochenziel erreicht.":"Das war Training "+wc+" von 3 in dieser Woche."))+' Nächstes Mal ist Tag '+nextDay()+' dran.</p></header>';
   if(s.won) h += '<section class="card stack" style="align-items:center;text-align:center"><span class="node prizeN won">'+HEAD+'</span><h2>Kopfhörer verdient!</h2><p class="muted">Du warst 13 Wochen lang jede Woche mindestens dreimal trainieren. Das schaffen die wenigsten. Zeig diese Seite vor und hol dir dein Geschenk ab.</p></section>';
   else if(s.weekDone) h += '<section class="card stack goal"><h3>Woche geschafft</h3><div class="row"><div class="bar"><i style="width:'+(gw/GOAL*100)+'%"></i></div><span class="prize">'+HEAD+'</span></div><p class="small muted">'+gw+' von '+GOAL+' Wochen auf dem Weg zu deinen Kopfhörern.</p></section>';
@@ -933,7 +1050,7 @@ function spark(vals){
   return s + '<circle class="pt" cx="'+lastP[0]+'" cy="'+lastP[1]+'" r="4"/></svg>';
 }
 function viewProgress(){
-  var x = xp(), L = level(x), gw = goalWeeks(), wcN = weekCount(), i, off = [0,34,56,34,0,-34,-56,-34];
+  var x = xp(), L = level(x), gw = goalWeeks(), wcN = state.reward ? 3 : Math.min(3, chain().cur.T), i, off = [0,34,56,34,0,-34,-56,-34];
   var h = '<header><h1>Fortschritt</h1></header>' +
     '<section class="card stack"><div class="row between"><div><div class="label">Level '+L.n+'</div><h2>'+L.title+'</h2></div><span class="chip">'+STAR+de(x)+' XP</span></div>' +
     '<div class="row"><div class="bar"><i style="width:'+L.pct+'%;background:var(--warn)"></i></div></div>' +
@@ -941,24 +1058,14 @@ function viewProgress(){
   h += '<section class="card stack"><div><div class="label">Dein Weg</div><h2>'+(state.reward?'Kopfhörer verdient':'13 Wochen bis zu den Kopfhörern')+'</h2></div><div class="path">';
   for(i=0;i<GOAL;i++){
     var cls = i < gw ? " done" : (i === gw && wcN < 3 ? " now" : "");
-    var inner = i < gw ? CHECK : (i === gw && wcN < 3 ? wcN+"/3" : (i+1));
+    var inner = i < gw ? (i < BONUS && !state.reward ? "+"+(i+1) : CHECK) : (i === gw && wcN < 3 ? wcN+"/3" : (i+1));
     h += '<span class="node'+cls+'" style="translate:'+off[i%8]+'px 0" role="img" aria-label="Woche '+(i+1)+(i<gw?' geschafft':'')+'">'+inner+'</span>';
   }
   h += '<span class="node prizeN'+(state.reward?' won':'')+'" style="translate:'+off[GOAL%8]+'px 0" role="img" aria-label="Kopfhörer">'+HEAD+'</span></div>' +
-       '<p class="small muted">'+(state.reward ? 'Geschafft am '+dateStr(state.reward)+'. Die Kopfhörer gehören dir.' : 'Jede Woche mit mindestens 3 Trainings schaltet ein Feld frei. Eine ausgelassene Woche setzt die Serie zurück.')+'</p></section>';
+       '<p class="small muted">'+(state.reward ? 'Am '+dateStr(state.reward)+' geschafft. Die Kopfhörer gehören dir.' : 'Die ersten 3 Wochen sind dir gutgeschrieben. Jede Woche mit mindestens 3 Trainingstagen schaltet ein Feld frei. Genau erklärt unter „Wochen“.')+'</p></section>';
   h += '<section class="card stack"><h3>Abzeichen</h3><div class="badges">' + badges().map(function(b){
     return '<div class="bdg'+(b[2]?'':' off')+'"><i>'+(b[2]?STAR:LOCK)+'</i>'+b[0]+'<span>'+b[1]+'</span></div>';
   }).join("") + '</div></section>';
-  h += '<section class="card stack"><div class="row between"><h3>Verlauf</h3><button class="link" data-act="pastOpen">+ nachtragen</button></div>';
-  if(state.sessions.length){
-    var all = state.sessions.slice().reverse(), shown = ui.histAll ? all : all.slice(0,8);
-    h += '<ul class="hist">' + shown.map(function(x){
-      return '<li><div style="min-width:0"><b>'+sessionLabel(x)+'</b><span class="small muted">'+dateStr(x.date)+' · '+sessionMeta(x)+'</span></div>' +
-             '<button class="link quiet" data-act="delAsk" data-t="'+x.date+'" aria-label="Training vom '+dateStr(x.date)+' löschen">löschen</button></li>';
-    }).join("") + '</ul>';
-    if(all.length > 8) h += '<button class="link" data-act="histAll" style="align-self:flex-start">'+(ui.histAll?'weniger anzeigen':'alle '+all.length+' anzeigen')+'</button>';
-  } else h += '<p class="small muted">Noch keine Trainings. Hast du schon vor der App trainiert? Dann trag es hier nach.</p>';
-  h += '</section>';
   h += '<section class="card stack"><div><div class="label">Sicherung</div><h3>Deine Daten als Link</h3></div>' +
        (state.sessions.length ? '<p class="small muted">'+(state.backupAt ? 'Letzte Sicherung: '+dateStr(state.backupAt) : 'Noch keine Sicherung.')+' Schick den Link dir selbst oder jemandem, dem du vertraust. Wer ihn öffnet, kann deine Trainings einspielen. Mach ab und zu einen neuen, damit die neuesten Trainings drin sind.</p>' +
        '<button class="btn" data-act="backup">Sicherungs-Link teilen</button>' : '<p class="small muted">Sobald du trainiert hast, kannst du hier einen Sicherungs-Link teilen.</p>') +
@@ -986,6 +1093,90 @@ function viewProgress(){
          spark(vals) + '<div class="row between small muted"><span>'+dTxt+'</span><span class="num">Bestwert '+kg(b.w,e)+' × '+b.r+'</span></div></section>';
   });
   return h;
+}
+
+function addedText(x){
+  if(!x.added) return "eingetragen vor dem 18. Dez.";
+  return (dayKey(x.added) === dayKey(x.date) ? "eingetragen " : "nachgetragen am ")+timeStr(x.added);
+}
+function viewWeeks(){
+  var ch = chain(), gw = goalWeeks(), c = ch.total - BONUS;
+  var h = '<header><h1>Deine Wochen</h1></header>';
+  h += '<section class="card stack goal"><div class="label">Stand</div><div class="row between"><span class="big">'+gw+' <span class="small muted">von '+GOAL+' Wochen</span></span><span class="prize'+(state.reward?' won':'')+'">'+HEAD+'</span></div>' +
+       '<div class="bar"><i style="width:'+(gw/GOAL*100)+'%"></i></div>' +
+       '<p class="small muted">'+(state.reward ? 'Am '+dateStr(state.reward)+' geschafft. Die Kopfhörer gehören dir.' : BONUS+' Wochen gutgeschrieben + '+c+(c===1?' Woche':' Wochen')+' am Stück geschafft. Noch '+(GOAL-gw)+(GOAL-gw===1?' Woche':' Wochen')+' bis zu den Kopfhörern.')+'</p>' +
+       '<p class="small">'+curWeekText(ch.cur)+'</p></section>';
+  h += missingCard();
+  h += '<section class="card stack"><details'+(ui.rulesOpen?' open':'')+' id="rulesBox"><summary>So wird gezählt</summary><ul class="rules" style="padding-top:8px">' +
+       '<li>Eine Woche geht von Montag bis Sonntag.</li>' +
+       '<li>Mit mindestens <b>3 Trainingstagen</b> zählt die Woche. Zwei Trainings am selben Tag sind ein Trainingstag. Cardio zählt auch.</li>' +
+       '<li>Hat die Woche noch keine 3 Trainingstage, trägst du für <b>jeden Tag ohne Training einen Grund</b> ein.</li>' +
+       '<li>Nur <b>„Krank oder schlecht gefühlt“</b> entschuldigt einen Tag. Andere Gründe werden gespeichert, entschuldigen aber nicht. Ein Tag ohne Grund zählt wie ein freier Tag.</li>' +
+       '<li><b>Reset:</b> Weniger als 3 Trainingstage, obwohl genug Tage ohne Krankheit da waren. Dann geht es zurück auf '+BONUS+' von '+GOAL+'.</li>' +
+       '<li><b>Pausiert:</b> Weniger als 3 Trainingstage, weil an den übrigen Tagen Krankheit war. Die Woche zählt nicht, aber es wird nichts zurückgesetzt.</li>' +
+       '<li>'+BONUS+' Wochen sind dir gutgeschrieben. Gezählt wird ab Montag, 14. Dezember 2026. Danach brauchst du noch '+(GOAL-BONUS)+' Wochen am Stück.</li>' +
+       '<li>Tipp auf einen Tag, um zu sehen, was dort eingetragen ist, oder um einen Grund einzutragen.</li></ul></details></section>';
+  ch.weeks.slice().reverse().forEach(function(w){
+    h += '<section class="card stack"><div class="row between"><div><div class="label">Woche '+(ch.weeks.indexOf(w)+1)+'</div><h3>'+weekLabel(w.m)+'</h3></div><span class="st '+w.st+'">'+ST_TXT[w.st]+'</span></div>' +
+         '<div class="days">' + w.days.map(dayCell).join("") + '</div>' +
+         '<p class="small">'+weekExplain(w)+'</p>' +
+         (w.st === "run" ? '' : '<p class="small muted">Stand danach: '+w.after+' von '+GOAL+'</p>') + '</section>';
+  });
+  var pre = state.sessions.filter(function(x){ return x.date < START; });
+  if(pre.length) h += '<section class="card stack"><h3>Vor dem Start</h3><p class="small muted">'+pre.length+(pre.length===1?' Training':' Trainings')+' vor dem 14. Dezember. Diese Wochen zählen nicht einzeln, dafür sind dir '+BONUS+' Wochen gutgeschrieben. Du findest sie unten unter „Alle Trainings“.</p></section>';
+  h += '<section class="card stack"><div class="row between"><h3>Alle Trainings</h3><button class="link" data-act="pastOpen">+ nachtragen</button></div>';
+  if(state.sessions.length){
+    var all = state.sessions.slice().reverse(), shown = ui.histAll ? all : all.slice(0,8);
+    h += '<ul class="hist">' + shown.map(function(x){
+      return '<li><div style="min-width:0"><b>'+sessionLabel(x)+'</b><span class="small muted">'+dateStr(x.date)+' · '+sessionMeta(x)+'<br>'+addedText(x)+'</span></div>' +
+             '<button class="link quiet" data-act="delAsk" data-t="'+x.date+'" aria-label="Training vom '+dateStr(x.date)+' löschen">löschen</button></li>';
+    }).join("") + '</ul>';
+    if(all.length > 8) h += '<button class="link" data-act="histAll" style="align-self:flex-start">'+(ui.histAll?'weniger anzeigen':'alle '+all.length+' anzeigen')+'</button>';
+  } else h += '<p class="small muted">Noch keine Trainings. Hast du schon vor der App trainiert? Dann trag es hier nach.</p>';
+  h += '</section>';
+  var lg = state.log.slice().reverse(), shown = ui.logAll ? lg : lg.slice(0,12);
+  h += '<section class="card stack"><div><h3>Protokoll</h3><p class="small muted">Alles, was eingetragen, nachgetragen oder gelöscht wurde, mit Datum und Uhrzeit.</p></div><ul class="hist">' +
+       shown.map(function(e){ return '<li><div style="min-width:0"><b>'+esc(e.txt)+'</b><span class="small muted">'+timeStr(e.at)+'</span></div></li>'; }).join("") + '</ul>' +
+       (lg.length > 12 ? '<button class="link" data-act="logAll" style="align-self:flex-start">'+(ui.logAll?'weniger anzeigen':'alle '+lg.length+' anzeigen')+'</button>' : '') + '</section>';
+  return h;
+}
+function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function dayCell(d){
+  var dt = new Date(d.t), lab = ["So","Mo","Di","Mi","Do","Fr","Sa"][dt.getDay()]+'<b>'+dt.getDate()+'</b>', em;
+  if(d.st === "train") em = d.tr.length > 1 ? d.tr.length+"×" : "✓";
+  else if(d.st === "sick") em = "krank";
+  else if(d.st === "reason") em = REASON_SHORT[d.n.r];
+  else if(d.st === "missing") em = "Grund?";
+  else if(d.st === "today") em = "heute";
+  else em = "";
+  var cls = d.st === "reason" ? "" : d.st;
+  return '<button class="dc '+cls+'" data-act="noteOpen" data-k="'+d.k+'" aria-label="'+dateStr(d.t)+'">'+lab+'<em>'+em+'</em></button>';
+}
+// Tag ansehen: Trainings und Grund, Grund eintragen oder ändern
+function noteSheet(k){
+  ui.noteDay = k;
+  var t = keyTime(k), tr = dayMap()[k] || [], n = state.notes[k], future = addDays(new Date(t).setHours(0,0,0,0),0) > Date.now();
+  var h = '<div class="card stack" role="dialog" aria-modal="true" aria-label="Tag ansehen"><h2>'+dateStr(t)+'</h2>';
+  if(tr.length){
+    h += '<p class="muted">An diesem Tag hast du trainiert. Der Tag zählt als Trainingstag.</p><ul class="hist">' + tr.map(function(x){
+      return '<li><div style="min-width:0"><b>'+sessionLabel(x)+'</b><span class="small muted">'+sessionMeta(x)+'<br>'+addedText(x)+'</span></div></li>';
+    }).join("") + '</ul>';
+  }
+  if(n) h += '<p class="notice"><b>Grund: '+REASONS[n.r]+'</b>'+(n.text?'<br>'+esc(n.text):'')+'<br><span class="small">eingetragen '+timeStr(n.at)+'</span></p>';
+  if(future){
+    h += '<p class="muted">Dieser Tag liegt noch in der Zukunft.</p>';
+  } else if(!tr.length){
+    h += '<h3>'+(n?'Grund ändern':'Warum kein Training?')+'</h3>' +
+      '<input class="field" id="noteTxt" type="text" maxlength="200" placeholder="Notiz, z. B. Erkältung (freiwillig)" value="'+(n?esc(n.text):'')+'" autocomplete="off">' +
+      '<button class="btn good" data-act="noteSet" data-r="sick">Krank oder schlecht gefühlt</button>' +
+      '<div class="opts"><button class="opt" data-act="noteSet" data-r="rest">Ruhetag</button><button class="opt" data-act="noteSet" data-r="time">Keine Zeit</button></div>' +
+      '<button class="opt" data-act="noteSet" data-r="other">Anderer Grund (Notiz oben ausfüllen)</button>' +
+      '<p class="small muted">Nur „Krank oder schlecht gefühlt“ entschuldigt den Tag. Andere Gründe werden gespeichert, entschuldigen aber nicht.</p>';
+    if(n) h += '<button class="link quiet" data-act="noteDel" style="align-self:flex-start">Grund löschen</button>';
+  }
+  if(!future) h += '<button class="link" data-act="pastFor" data-k="'+k+'" style="align-self:flex-start">Training für diesen Tag nachtragen</button>';
+  h += '<button class="btn ghost" data-act="closeSheet">Schließen</button></div>';
+  sheet.className = "sheet"; sheet.hidden = false; sheet.innerHTML = h;
 }
 
 /* ---------- Dialog ---------- */
@@ -1025,7 +1216,7 @@ var lock = null;
 function wake(){ try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ lock = l; }).catch(function(){}); }catch(e){} }
 function unwake(){ try{ if(lock){ lock.release(); lock = null; } }catch(e){} }
 document.addEventListener("visibilitychange",function(){ if(!document.hidden && state.draft) wake(); });
-document.addEventListener("toggle",function(ev){ if(ev.target && ev.target.id === "planBox") ui.planOpen = ev.target.open; },true);
+document.addEventListener("toggle",function(ev){ if(ev.target && ev.target.id === "planBox") ui.planOpen = ev.target.open; if(ev.target && ev.target.id === "rulesBox") ui.rulesOpen = ev.target.open; },true);
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click",function(ev){
@@ -1049,6 +1240,21 @@ document.addEventListener("click",function(ev){
       if(ui.past.day === "K") startCardio(pt); else startDraft(ui.past.day, pt);
       break;
     case "histAll": ui.histAll = !ui.histAll; render(); break;
+    case "logAll": ui.logAll = !ui.logAll; render(); break;
+    case "noteOpen": noteSheet(el.dataset.k); break;
+    case "noteSet":
+      var nk = ui.noteDay, r = el.dataset.r, txtEl = document.getElementById("noteTxt"), txt = txtEl ? txtEl.value.trim().slice(0,200) : "";
+      if(r === "other" && !txt){ toast("Schreib den Grund kurz ins Notizfeld."); if(txtEl) txtEl.focus(); break; }
+      var had = !!state.notes[nk];
+      state.notes[nk] = {r:r,text:txt,at:Date.now()};
+      logIt((had ? "Grund geändert" : "Grund eingetragen")+" für "+dateStr(keyTime(nk))+": "+REASONS[r]+(txt?" ("+txt+")":""));
+      save(); closeSheet(); render(); toast(r === "sick" ? "Gute Besserung. Der Tag ist entschuldigt." : "Grund gespeichert.");
+      break;
+    case "noteDel":
+      if(state.notes[ui.noteDay]){ logIt("Grund gelöscht für "+dateStr(keyTime(ui.noteDay))); delete state.notes[ui.noteDay]; save(); }
+      closeSheet(); render(); break;
+    case "pastFor":
+      var pk = el.dataset.k; ui.past = {date:pk,day:dayAt(pastTime(pk)),manual:false}; pastSheet(); break;
     case "backup": shareBackup(); break;
     case "bkCopied": closeSheet(); backupDone("Gut, jetzt den Link an dich schicken."); break;
     case "restorePaste":
@@ -1064,6 +1270,7 @@ document.addEventListener("click",function(ev){
       if(ds){ ui.del = ds.date; openSheet("Training löschen?", sessionLabel(ds)+" vom "+dateStr(ds.date)+" wird endgültig gelöscht.", "Löschen", "delNow", "Behalten"); }
       break;
     case "delNow":
+      state.sessions.forEach(function(x){ if(x.date === ui.del) logIt("Gelöscht: "+sessionLabel(x)+" vom "+dateStr(x.date)); });
       state.sessions = state.sessions.filter(function(x){ return x.date !== ui.del; });
       ui.del = null; save(); closeSheet(); render(); toast("Training gelöscht."); break;
     case "cAct": state.draft.cardio.act = el.dataset.k; save(); render(); break;

@@ -1,8 +1,8 @@
 /* Pro-Trainer: startet auch ohne Netz. Mit Netz wird immer zuerst die neueste Version geholt. */
-var CACHE = "pro-trainer-1", FONTS = "pro-trainer-fonts", PAGE = "./";
+var CACHE = "pro-trainer-2", FONTS = "pro-trainer-fonts", PAGE = "./";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.addAll([PAGE, "manifest.webmanifest", "icon-180.png", "icon-512.png"].map(function(u){ return new Request(u, {cache:"no-cache"}); }));
+    return c.addAll([PAGE, "manifest.webmanifest?v=2", "icon-180.png?v=2", "icon-192.png", "icon-512.png?v=2", "icon-512-maskable.png"].map(function(u){ return new Request(u, {cache:"no-cache"}); }));
   }).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function(e){

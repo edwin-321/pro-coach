@@ -1,7 +1,7 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pro-Trainer"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pro-Trainer"><meta name="theme-color" content="#f6f2f5" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#171217" media="(prefers-color-scheme: dark)"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
 <title>Pro-Trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: eine schmale Spalte fürs Handy, immer genau eine große Aktion unten in der festen Leiste. */
 :root{
@@ -53,6 +53,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 20px;border-radius:18px;margin-bottom:4px;
   background:var(--accent);color:var(--accent-ink);font:800 18px var(--display);letter-spacing:.01em;width:100%;box-shadow:0 4px 0 var(--accent-d);transition:transform .06s,box-shadow .06s}
 .btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--accent-d)}
+.btn:disabled{opacity:.5}
 .btn.good{background:var(--good);color:var(--surface);box-shadow:0 4px 0 var(--good-d)}
 .btn.good:active{box-shadow:0 0 0 var(--good-d)}
 .btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
@@ -105,7 +106,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .dc em{font-style:normal;font-size:10px}
 .dc.train{background:var(--good-soft);border-color:transparent}.dc.train em{color:var(--good)}
 .dc.sick{background:var(--warn-soft);border-color:transparent}.dc.sick em{color:var(--warn)}
-.dc.missing{border-color:var(--accent);border-style:dashed}.dc.missing em{color:var(--accent)}
+.dc.missing{border-color:var(--accent);border-style:dashed}.dc.missing em{color:var(--accent);font-size:9px;letter-spacing:-.02em}
 .dc.today{border-color:var(--ink)}
 .dc.future{opacity:.45}
 .rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
@@ -144,12 +145,22 @@ details summary{cursor:pointer;color:var(--muted);font-size:14.5px;font-weight:7
 .step{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;background:var(--bg);border-radius:10px}
 .step button{height:44px;font-size:20px;font-weight:700;color:var(--accent)}
 .step input{width:100%;min-width:0;height:44px;border:0;background:transparent;color:var(--ink);text-align:center;font:700 17px var(--body);font-variant-numeric:tabular-nums;padding:0}
-.check{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);display:grid;place-items:center;color:transparent;transition:transform .06s}
+.check{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);display:grid;place-items:center;color:var(--line);transition:transform .06s}
 .check:active{transform:translateY(3px)}
 .check svg{width:22px;height:22px}
 .set.done{background:var(--good-soft);border-color:transparent}
 .set.done .check{background:var(--good);border-color:var(--good);box-shadow:0 3px 0 var(--good-d);color:var(--surface);animation:tickpop .3s ease-out}
 .set.done .step{background:transparent}
+.exdone{display:inline-flex;align-items:center;gap:4px;color:var(--good);font-weight:800;font-size:13.5px;white-space:nowrap}
+.exdone svg{width:16px;height:16px}
+section:not(.alldone)>.row>.exdone{display:none}
+section.alldone{border-color:var(--good)}
+.x-scroll{scroll-margin-top:calc(70px + env(safe-area-inset-top, 0px))}
+.restbar{position:absolute;left:0;right:0;top:-2px;height:4px;background:var(--warn);transform-origin:0 50%;transform:scaleX(0);transition:transform .5s linear}
+.dock.go{background:var(--good-soft)}
+.dock.go .timer{color:var(--good)}
+.say .mascot{cursor:pointer}
+.mascot.hop{animation:jump .5s ease-in-out 1}
 @keyframes tickpop{50%{transform:scale(1.2)}}
 
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--surface);border-top:2px solid var(--line);
@@ -190,16 +201,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:14.5px;font-weight:7
 
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(20,10,18,.55);display:flex;align-items:flex-end;justify-content:center;
   padding:16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))}
-.sheet .card{width:100%;max-width:520px;animation:pop .2s ease-out}
+.sheet .card{width:100%;max-width:520px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;animation:pop .2s ease-out}
 .notice{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px}
-#toast{position:fixed;left:0;right:0;bottom:calc(110px + env(safe-area-inset-bottom, 0px));z-index:9;display:flex;justify-content:center;pointer-events:none;padding:0 16px}
+#toast{position:fixed;left:0;right:0;bottom:calc(110px + env(safe-area-inset-bottom, 0px));z-index:40;display:flex;justify-content:center;pointer-events:none;padding:0 16px;text-align:center}
 #toast div{background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:999px;animation:pop .25s ease-out}
+#sheet:not([hidden]) ~ #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top, 0px))}
 @keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
-.xpfloat{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom, 0px));z-index:9;text-align:center;pointer-events:none;font:800 24px var(--display);color:var(--good);animation:rise .9s ease-out forwards}
+.xpfloat{position:fixed;left:0;right:0;bottom:calc(160px + env(safe-area-inset-bottom, 0px));z-index:9;text-align:center;pointer-events:none;font:800 24px var(--display);color:var(--good);animation:rise .9s ease-out forwards}
 @keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-70px);opacity:0}}
 .enter{animation:pop .25s ease-out}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
-@media (prefers-reduced-motion: reduce){.bar i{transition:none}.mascot,.mascot.lg,.node.now,#toast div,.enter,.sheet .card{animation:none}.xpfloat{animation-duration:.01s}}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}.mascot,.mascot.lg,.node.now,#toast div,.enter,.sheet .card,.mascot.hop{animation:none}.restbar{transition:none}.xpfloat{animation-duration:.01s}}
 </style>
 
 <div id="app"></div>
@@ -283,6 +295,15 @@ var KEY = "pocoach.v1";
 /* ---------- Speicher ---------- */
 var storageOk = true;
 var state = {v:1,sessions:[],swaps:{},draft:null,reward:0,backupAt:0,notes:{},log:[]};
+var lastRaw = null, logIt2 = "";
+function parse(raw){ try{ return raw ? clean(JSON.parse(raw)) : null; }catch(e){ return null; } }
+// Übernimmt Änderungen, die ein anderes Fenster der App gespeichert hat, damit nichts überschrieben wird
+function syncIn(){
+  var raw; try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+  if(!raw || raw === lastRaw) return false;
+  var got = parse(raw); if(!got) return false;
+  state = got; lastRaw = raw; return true;
+}
 function load(){
   // Einmaliger Neustart: die Test-Einträge der ersten Version werden beiseitegelegt, alle fangen bei null an.
   try{
@@ -293,15 +314,27 @@ function load(){
       localStorage.setItem(KEY+".reset1","1");
     }
   }catch(e){}
+  var raw = null, got = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ storageOk = false; }
+  got = parse(raw);
   try{
-    var raw = localStorage.getItem(KEY);
-    if(raw){ var s = clean(JSON.parse(raw)); if(s) state = s; }
-  }catch(e){ storageOk = false; }
+    if(!got){
+      // Hauptspeicher fehlt oder ist beschädigt: beiseitelegen statt überschreiben und die letzte gute Kopie nehmen
+      if(raw) localStorage.setItem(KEY+".broken", raw);
+      got = parse(localStorage.getItem(KEY+".bak"));
+      if(got) logIt2 = "Speicher war beschädigt oder leer: letzte Kopie auf diesem Gerät wiederhergestellt";
+    } else if(got.sessions.length) localStorage.setItem(KEY+".bak", raw);
+  }catch(e){}
+  if(got) state = got;
+  lastRaw = raw;
   try{ localStorage.setItem(KEY+".t","1"); }catch(e){ storageOk = false; }
+  if(logIt2){ logIt(logIt2); save(); }
   if(!state.log.length){ logIt("Neue Wochenzählung: 3 Wochen gutgeschrieben, gezählt wird ab Mo., 14. Dez."); save(); }
 }
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ storageOk = false; }
+  var raw = JSON.stringify(state);
+  try{ localStorage.setItem(KEY, raw); lastRaw = raw; storageOk = true; }
+  catch(e){ if(storageOk) toast("Speichern hat nicht geklappt. Der Speicher ist voll oder gesperrt."); storageOk = false; }
   if(state.sessions.length || state.draft) keepData();
 }
 // Bittet den Browser, die Einträge nicht von selbst aufzuräumen (einmal pro Start, sobald es etwas zu schützen gibt)
@@ -317,6 +350,7 @@ function keepData(){
 function withAdded(o,x){ var a = numOr(x && x.added,0); if(a) o.added = a; return o; }
 var REASONS = {sick:"Krank oder schlecht gefühlt",rest:"Ruhetag",time:"Keine Zeit",other:"Anderer Grund"};
 var REASON_SHORT = {sick:"krank",rest:"Ruhe",time:"Zeit",other:"Grund"};
+function sec(t){ return Math.floor(t/1000); }
 function numOr(x,d){ x = Number(x); return isFinite(x) && x >= 0 ? x : d; }
 // nimmt nur bekannte Felder und Zahlen an
 function clean(s){
@@ -350,6 +384,8 @@ function clean(s){
     if(entries.length) out.sessions.push(withAdded({date:t,day:x.day,entries:entries},x));
   });
   out.sessions.sort(function(a,b){ return a.date - b.date; });
+  // Jedes Training braucht seinen eigenen Zeitpunkt, sonst löscht oder überspringt man zwei auf einmal
+  for(var q=1;q<out.sessions.length;q++) if(sec(out.sessions[q].date) <= sec(out.sessions[q-1].date)) out.sessions[q].date = out.sessions[q-1].date + 1000;
   if(s.swaps && typeof s.swaps === "object"){
     Object.keys(s.swaps).forEach(function(k){ if(EX[s.swaps[k]]) out.swaps[k] = s.swaps[k]; });
   }
@@ -366,7 +402,7 @@ function clean(s){
       items.push({ex:it.ex,min:numOr(it.min,8),max:numOr(it.max,12),kind:String(it.kind||"start"),w:numOr(it.w,0),
         sets:it.sets.map(function(z){ return {w:numOr(z && z.w,0), r:Math.round(numOr(z && z.r,0)), done:!!(z && z.done), skip:!!(z && z.skip)}; })});
     });
-    if(items.length) out.draft = {day:d.day,start:numOr(d.start,Date.now()),restEnd:numOr(d.restEnd,0),items:items};
+    if(items.length) out.draft = {day:d.day,start:numOr(d.start,Date.now()),restEnd:numOr(d.restEnd,0),last:numOr(d.last,0),items:items};
     if(items.length && numOr(d.past,0)) out.draft.past = numOr(d.past,0);
   }
   return out;
@@ -498,7 +534,14 @@ function hist(ex){
 }
 function topW(sets){ return sets.reduce(function(m,s){ return Math.max(m,s.w); },0); }
 function total(sets){ return sets.reduce(function(m,s){ return m + s.r; },0); }
-function best(sets){ return sets.reduce(function(b,s){ return (!b || s.w > b.w || (s.w === b.w && s.r > b.r)) ? s : b; },null); }
+// ist Satz a besser als b? Bei Unterstützung ist weniger Gewicht besser
+function beats(a,b,inv){ return a.w === b.w ? a.r > b.r : (inv ? a.w < b.w : a.w > b.w); }
+function record(ex){ return hist(ex).reduce(function(m,x){ x.sets.forEach(function(z){ if(!m || beats(z,m,EX[ex].inv)) m = z; }); return m; },null); }
+function setsText(ex,sets){
+  var e = EX[ex], same = sets.every(function(z){ return z.w === sets[0].w; });
+  if(same) return kg(sets[0].w,e)+" × "+sets.map(function(z){ return z.r; }).join(", ");
+  return sets.map(function(z){ return de(z.w)+" × "+z.r; }).join(", ")+" (kg × Wdh.)";
+}
 function roundStep(x,step){ return Math.max(0, Math.round(x/step)*step); }
 
 // Doppelte Progression: erst Wiederholungen bis zum oberen Ende steigern, dann Gewicht erhöhen.
@@ -515,7 +558,7 @@ function recommend(ex,slot){
     for(i=0;i<n;i++) t.push(slot.min);
     return {kind:"up",w:Math.max(0,lw + dir*e.step),targets:t};
   }
-  if(reps[0] < slot.min){
+  if(reps[0] < slot.min && (lw > 0 || e.inv)){
     for(i=0;i<n;i++) t.push(slot.min);
     return {kind:"down",w:Math.max(0,lw - dir*e.step),targets:t};
   }
@@ -546,7 +589,7 @@ function coachText(it){
 
 /* ---------- Helfer ---------- */
 function de(n){ return Number(n).toLocaleString("de-DE",{maximumFractionDigits:2}); }
-function kg(w,e){ if(!w) return "ohne Gewicht"; return de(w) + " kg" + (e && e.hand ? " je Hand" : ""); }
+function kg(w,e){ if(!w) return e && e.inv ? "ohne Unterstützung" : "ohne Gewicht"; return de(w) + " kg" + (e && e.hand ? " je Hand" : ""); }
 function chosen(slot){ var c = state.swaps[slot.id]; return slot.opts.indexOf(c) >= 0 ? c : slot.opts[0]; }
 function nextDay(){
   var s = state.sessions.filter(function(x){ return x.day !== "K"; }); if(!s.length) return "A";
@@ -567,7 +610,7 @@ function pastTime(v){
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); if(!m) return 0;
   var t = new Date(+m[1], +m[2]-1, +m[3], 12).getTime();
   if(dayKey(t) === dayKey(Date.now())) return Math.min(t, Date.now());
-  return t > Date.now() ? 0 : t;
+  return t > Date.now() || +m[1] < 2020 ? 0 : t;
 }
 function sessionLabel(s){
   if(s.cardio) return "Cardio · "+CARDIO[s.cardio.act].n;
@@ -773,7 +816,7 @@ function countUp(id,to){
 }
 
 /* ---------- Oberfläche ---------- */
-var ui = {tab:"train",day:null,summary:null,planOpen:false};
+var ui = {say:0,pb:{},tab:"train",day:null,summary:null,planOpen:false};
 var app = document.getElementById("app"), dock = document.getElementById("dock"), sheet = document.getElementById("sheet");
 
 function render(){
@@ -790,6 +833,7 @@ function render(){
   prepBackup();
 }
 function renderDock(){
+  dock.classList.remove("go");
   if(isPast()){
     dock.innerHTML = '<div class="in row between"><div><div class="label">Nachtragen für</div><div style="font-weight:700">'+dateStr(state.draft.past)+'</div></div>' +
       '<button class="btn good" style="width:auto" data-act="askFinish">Speichern</button></div>';
@@ -803,6 +847,7 @@ function renderDock(){
   if(state.draft){
     dock.innerHTML = '<div class="in row between"><div><div class="label" id="restLabel">Pause</div><div class="timer" id="restTime">0:00</div></div>' +
       '<div class="row"><button class="link" data-act="skipRest" id="skipRest">überspringen</button><button class="btn good" style="width:auto" data-act="askFinish">Fertig</button></div></div>';
+    dock.innerHTML += '<i class="restbar" id="restBar"></i>';
     tick(); return;
   }
   if(ui.summary){ dock.innerHTML = '<div class="in"><button class="btn" data-act="closeSummary">Weiter</button></div>'; return; }
@@ -813,13 +858,13 @@ function renderDock(){
 }
 
 function viewHome(){
-  var nd = nextDay(), day = ui.day || nd, D = DAYS[day] || {title:"Cardio",slots:[]}, wc = weekCount(), x = xp(), st = streak(), gw = goalWeeks();
+  var nd = nextDay(), day = ui.day || nd, D = DAYS[day] || {title:"Cardio",slots:[]}, wc = weekCount(), x = xp(), gw = goalWeeks();
   var dots = ""; for(var i=0;i<3;i++) dots += '<span class="dot'+(i<wc?' on':'')+'"></span>';
   var weekTxt = wc >= 3 ? "Wochenziel geschafft" : wc + " von 3 Trainings diese Woche";
   var mins = Math.round(D.slots.reduce(function(m,s){ return m + s.sets; },0)*3/5)*5;
-  var h = '<header class="row between"><h1>Pro-Trainer</h1><div class="chips"><span class="chip fire'+(st?'':' off')+'" role="img" aria-label="'+st+' von '+GOAL+' Wochen">'+FLAME+st+'/'+GOAL+'</span><span class="chip" role="img" aria-label="'+x+' XP">'+STAR+de(x)+'</span></div></header>';
+  var h = '<header class="row between"><h1>Pro-Trainer</h1><div class="chips"><span class="chip fire'+(gw?'':' off')+'" role="img" aria-label="'+gw+' von '+GOAL+' Wochen">'+FLAME+gw+'/'+GOAL+'</span><span class="chip" role="img" aria-label="'+x+' XP">'+STAR+de(x)+'</span></div></header>';
   if(!storageOk) h += '<p class="notice">Dieser Browser speichert gerade nichts dauerhaft (zum Beispiel im privaten Modus). Deine Einträge wären nach dem Schließen weg.</p>';
-  h += '<div class="say">'+mascot(wc>=3?"cheer":"normal")+'<p class="bubble">'+DAILY[Math.floor(Date.now()/864e5) % DAILY.length]+'</p></div>';
+  h += '<div class="say">'+'<span data-act="say" style="line-height:0">'+mascot(wc>=3?"cheer":"normal")+'</span><p class="bubble" id="bubble">'+DAILY[(Math.floor(monday(Date.now())/6048e5)*7 + new Date().getDay() + ui.say) % DAILY.length]+'</p></div>';
   h += missingCard();
   var seg = '<div class="seg four" role="group" aria-label="Trainingstag">' + ORDER.concat("K").map(function(k){
          return '<button data-act="day" data-day="'+k+'" aria-pressed="'+(k===day)+'">'+(k==="K"?'Cardio':'Tag '+k)+'</button>';
@@ -858,11 +903,11 @@ function goalCard(gw){
        '<button class="link" data-act="tab" data-tab="weeks" style="align-self:flex-start">Alle Wochen und Regeln ansehen</button></section>';
 }
 function missingCard(){
-  var miss = missingDays(); if(!miss.length) return "";
+  var miss = missingDays(); if(!miss.length || state.reward) return "";
   var k = miss[0];
   return '<section class="card stack alert"><div><div class="label">Noch offen</div><h3>Warum kein Training am '+dateStr(keyTime(k))+'?</h3></div>' +
     '<p class="small muted">Solange eine Woche keine 3 Trainingstage hat, braucht jeder Tag ohne Training einen Grund. Nur „Krank oder schlecht gefühlt“ entschuldigt den Tag.'+(miss.length>1?' Insgesamt '+miss.length+' Tage offen.':'')+'</p>' +
-    '<button class="btn" data-act="noteOpen" data-k="'+k+'">Grund eintragen</button></section>';
+    '<button class="btn" data-act="noteOpen" data-next="1" data-k="'+k+'">Grund eintragen</button></section>';
 }
 
 function startDraft(day,past){
@@ -880,7 +925,8 @@ function startDraft(day,past){
     return {ex:ex,min:slot.min,max:slot.max,kind:r.kind,w:r.w,
       sets:r.targets.map(function(t){ return {w:r.w,r:t,done:false,skip:false}; })};
   });
-  state.draft = {day:day,start:Date.now(),restEnd:0,items:items};
+  ui.cue = {}; ui.pb = {};
+  state.draft = {day:day,start:Date.now(),restEnd:0,last:0,items:items};
   if(past){ state.draft.past = past; save(); render(); window.scrollTo(0,0); return; }
   save(); wake(); render(); window.scrollTo(0,0);
 }
@@ -891,12 +937,14 @@ function viewWorkout(){
   var h = '<div class="topbar"><button class="x" data-act="askEnd" aria-label="Training beenden">'+CLOSE+'</button><div class="bar" id="progbar" role="img" aria-label="Fortschritt"><i style="width:'+(c.done/c.total*100)+'%"></i></div><span class="small muted num" id="prog">'+c.done+' / '+c.total+'</span></div>' +
           '<div class="stack"><div class="label">Tag '+dr.day+(dr.past?' · nachtragen':'')+'</div><h1>'+DAYS[dr.day].title+'</h1></div>';
   if(dr.past) h += '<p class="notice">Du trägst das Training vom '+dateStr(dr.past)+' nach. Alle Sätze sind schon abgehakt. Pass Gewicht und Wiederholungen an und nimm den Haken bei Sätzen weg, die du nicht gemacht hast. Dann unten auf Speichern.</p>';
+  else if(dayKey(dr.start) !== dayKey(Date.now())) h += '<p class="notice">Dieses Training hast du am '+dateStr(dr.start)+' angefangen. Warst du fertig? Dann tipp unten auf Fertig, es wird für den Tag gespeichert, an dem du zuletzt einen Satz abgehakt hast.</p>';
   dr.items.forEach(function(it,i){
-    var e = EX[it.ex];
-    h += '<section class="card stack"><div><div class="label">'+e.eq+(e.side?' · je Seite':'')+'</div><h2>'+e.n+'</h2></div>' +
+    var e = EX[it.ex], lh = dr.past ? [] : hist(it.ex), all = it.sets.every(function(z){ return z.done; });
+    h += '<section class="card stack x-scroll'+(all?' alldone':'')+'" id="ex-'+i+'"><div class="row between"><div><div class="label">Übung '+(i+1)+' von '+dr.items.length+' · '+e.eq+(e.side?' · je Seite':'')+'</div><h2>'+e.n+'</h2></div><span class="exdone">'+CHECK+'fertig</span></div>' +
          (dr.past ? '' : '<p class="num" style="font-weight:700">Ziel: '+kg(it.w,e)+' × '+it.min+'–'+it.max+' Wdh.</p>') +
+         (lh.length ? '<p class="small muted num">Letztes Mal: '+setsText(it.ex,lh[lh.length-1].sets)+'</p>' : '') +
          (dr.past ? '' : '<p class="coach">'+coachText(it)+'</p>') +
-         '<details><summary>So geht die Übung</summary><p class="cue">'+e.cue+'</p></details>' +
+         '<details data-ex="'+i+'"'+(ui.cue && ui.cue[i]?' open':'')+'><summary>So geht die Übung</summary><p class="cue">'+e.cue+'</p></details>' +
          '<div class="sets"><div class="sethead"><span></span><span>kg'+(e.hand?' je Hand':'')+'</span><span>Wdh.</span><span></span></div>';
     it.sets.forEach(function(s,j){
       h += '<div class="set'+(s.done?' done':'')+'" id="set-'+i+'-'+j+'"><span class="idx num">'+(j+1)+'</span>' +
@@ -938,7 +986,7 @@ function cardioTick(){
   if(p) p.textContent = Math.floor(sec/60)+" / "+c.min+" Min.";
   if(b && b.firstChild) b.firstChild.style.width = Math.min(100,sec/(c.min*60)*100)+"%";
   if(!c.hit && sec >= c.min*60){
-    c.hit = true; save();
+    c.hit = true; save(); if(sec > c.min*60 + 600) return; // erst viel später wieder geöffnet
     tone([523,659,784],0.3); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
     toast("Ziel erreicht! Stark durchgezogen.");
   }
@@ -953,19 +1001,20 @@ function setCardioMin(m){
 }
 function askCardioFinish(){
   if(state.draft.past){ finishCardio(state.draft.cardio.min); return; }
-  var c = state.draft.cardio, real = Math.round(cardioSec()/60), n = CARDIO[c.act].n;
+  var c = state.draft.cardio, real = Math.round(cardioSec()/60), n = CARDIO[c.act].n, old = dayKey(state.draft.start) !== dayKey(Date.now()), lost = real > 300 || (old && real > 180);
+  if(lost) real = 0; // Zeit lief weiter, obwohl das Training längst vorbei war
   var btns = '';
   if(real >= 1) btns += '<button class="btn" data-act="cSave" data-m="'+real+'">'+real+' Minuten speichern</button>';
   if(real !== c.min) btns += '<button class="btn'+(real>=1?' ghost':'')+'" data-act="cSave" data-m="'+c.min+'">'+c.min+' Minuten speichern</button>';
   sheet.className = "sheet"; sheet.hidden = false;
   sheet.innerHTML = '<div class="card stack" role="dialog" aria-modal="true" aria-label="Cardio speichern"><h2>Cardio speichern?</h2>' +
-    '<p class="muted">'+n+(real>=1?', bisher '+real+' Minuten mitgelaufen.':'. Die Zeit lief noch keine Minute mit, trag einfach ein, wie lange du warst.')+'</p>' +
+    '<p class="muted">'+n+(lost?'. Die Zeit lief nach dem Training weiter. Stell unter Dauer ein, wie lange du wirklich warst, und speichere dann.':real>=1?', bisher '+real+' Minuten mitgelaufen.':'. Die Zeit lief noch keine Minute mit, trag einfach ein, wie lange du warst.')+(old?' Gespeichert wird für '+dateStr(state.draft.start):'')+'</p>' +
     btns + '<button class="btn ghost" data-act="closeSheet">Weiter trainieren</button></div>';
 }
 function finishCardio(m){
   var c = state.draft.cardio, l = cardioList(), prevBest = l.reduce(function(x,s){ return Math.max(x,s.cardio.min); },0);
   m = Math.max(1, Math.round(m));
-  var past = state.draft.past || 0, now = past || Date.now(), m0 = monday(now);
+  var past = state.draft.past || 0, now = past || (dayKey(state.draft.start) !== dayKey(Date.now()) ? state.draft.start : Date.now()), m0 = monday(now);
   var x0 = xp(), l0 = level(x0).n, w0 = daysIn(m0), won = false;
   state.draft = null;
   addSession({date:now,day:"K",entries:[],cardio:{act:c.act,min:m,lvl:c.lvl},added:Date.now()});
@@ -977,13 +1026,31 @@ function finishCardio(m){
     records:!past && prevBest && m > prevBest ? ["Längste Cardio-Einheit: "+m+" Minuten"] : [],
     gain:x1-x0,levelUp:L.n>l0?L.title:"",weekDone:w0<3&&daysIn(m0)>=3,won:won,backupDue:backupDue()};
   ui.day = null; save(); unwake(); closeSheet(); render(); window.scrollTo(0,0);
-  confetti(won ? 220 : 110); tone([523,659,784,1047],0.35); countUp("xpGain",ui.summary.gain);
+  ui.sumAt = Date.now(); confetti(won ? 220 : 110); tone([523,659,784,1047],0.35); countUp("xpGain",ui.summary.gain);
+}
+// ein Satz mit 0 Wiederholungen kann nicht geschafft sein
+function uncheck(i,j){
+  var z = state.draft.items[i].sets[j]; if(!z.done) return; z.done = false;
+  var o = document.getElementById("set-"+i+"-"+j), x = document.getElementById("ex-"+i);
+  if(o){ o.classList.remove("done"); o.querySelector(".check").setAttribute("aria-pressed","false"); } if(x) x.classList.remove("alldone");
+  updProg();
 }
 function stepper(f,i,j,val,mode,label){
   var d = ' data-f="'+f+'" data-i="'+i+'" data-j="'+j+'"';
   return '<div class="step"><button data-act="dec"'+d+' aria-label="'+label+' weniger">−</button>' +
     '<input id="'+f+'-'+i+'-'+j+'"'+d+' type="text" inputmode="'+mode+'" value="'+val+'" aria-label="'+label+'" autocomplete="off">' +
     '<button data-act="inc"'+d+' aria-label="'+label+' mehr">+</button></div>';
+}
+// nach dem letzten Satz sanft zur nächsten offenen Übung rollen
+function nextExercise(i){
+  var its = state.draft.items, n = -1, k;
+  for(k=1;k<its.length && n<0;k++){ var j = (i+k) % its.length; if(its[j].sets.some(function(z){ return !z.done; })) n = j; }
+  setTimeout(function(){
+    var o = n >= 0 && state.draft && sheet.hidden && document.getElementById("ex-"+n), a = document.activeElement;
+    if(!o || (a && a.tagName === "INPUT")) return;
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    o.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
+  }, 900);
 }
 function updProg(){
   var c = counts(), p = document.getElementById("prog"), b = document.getElementById("progbar");
@@ -996,22 +1063,24 @@ function endWorkout(){
   else { state.draft = null; save(); unwake(); closeSheet(); render(); window.scrollTo(0,0); }
 }
 // Trainings bleiben nach Datum sortiert, auch wenn eins nachgetragen wird
-function addSession(x){ state.sessions.push(x); state.sessions.sort(function(a,b){ return a.date - b.date; }); }
+function addSession(x){
+  while(state.sessions.some(function(y){ return sec(y.date) === sec(x.date); })) x.date += 1000;
+  state.sessions.push(x); state.sessions.sort(function(a,b){ return a.date - b.date; });
+}
 function finish(){
   var dr = state.draft, entries = [], records = [], sets = 0, vol = 0;
   dr.items.forEach(function(it){
     var done = it.sets.filter(function(s){ return s.done && s.r > 0; }).map(function(s){ return {w:s.w,r:s.r}; });
     if(!done.length) return;
-    var e = EX[it.ex], h = hist(it.ex), nb = best(done);
-    if(h.length){
-      var pb = best([].concat.apply([],h.map(function(x){return x.sets;})));
-      var better = e.inv ? (nb.w < pb.w || (nb.w === pb.w && nb.r > pb.r)) : (nb.w > pb.w || (nb.w === pb.w && nb.r > pb.r));
-      if(better) records.push(e.n + ": " + kg(nb.w,e) + " × " + nb.r);
-    }
+    var e = EX[it.ex], pb = record(it.ex), nb = done.reduce(function(m,z){ return !m || beats(z,m,e.inv) ? z : m; },null);
+    if(pb && beats(nb,pb,e.inv)) records.push(e.n + ": " + kg(nb.w,e) + " × " + nb.r);
     done.forEach(function(s){ sets++; vol += s.w * s.r * (e.hand?2:1); });
     entries.push({ex:it.ex,sets:done});
   });
-  var mins = Math.max(1, Math.round((Date.now() - dr.start)/6e4)), past = dr.past || 0, when = past || Date.now(), m0 = monday(when);
+  var past = dr.past || 0, now = Date.now(), last = dr.last || now;
+  // vergessen, auf Fertig zu tippen: Tag und Dauer nach dem letzten abgehakten Satz
+  var end = now - last > 18e5 || dayKey(last) !== dayKey(now) ? last : now, when = past || end;
+  var mins = Math.max(1, Math.round((end - dr.start)/6e4)), m0 = monday(when);
   state.draft = null;
   if(entries.length){
     var x0 = xp(), l0 = level(x0).n, w0 = daysIn(m0), won = false;
@@ -1023,12 +1092,13 @@ function finish(){
       gain:x1-x0,levelUp:L.n>l0?L.title:"",weekDone:w0<3&&daysIn(m0)>=3,won:won,backupDue:backupDue()};
   }
   ui.day = null; save(); unwake(); closeSheet(); render(); window.scrollTo(0,0);
+  ui.sumAt = Date.now();
   if(ui.summary){ confetti(ui.summary.won ? 220 : 110); tone([523,659,784,1047],0.35); countUp("xpGain",ui.summary.gain); }
 }
 function viewSummary(){
-  var s = ui.summary, wc = weekCount(), gw = goalWeeks(), st = streak();
+  var s = ui.summary, wc = weekCount(), gw = goalWeeks();
   var h = '<header class="stack" style="align-items:center;text-align:center;padding-top:12px">'+mascot("cheer","lg")+'<h1>'+pick(HEADLINES)+'</h1>' +
-          '<div class="chips" style="justify-content:center"><span class="chip" id="xpGain">+'+de(s.gain)+' XP</span><span class="chip fire'+(st?'':' off')+'">'+FLAME+st+' von '+GOAL+' Wochen</span></div>' +
+          '<div class="chips" style="justify-content:center"><span class="chip" id="xpGain">+'+de(s.gain)+' XP</span><span class="chip fire'+(gw?'':' off')+'">'+FLAME+gw+' von '+GOAL+' Wochen</span></div>' +
           '<p class="muted">'+(s.past ? 'Am '+dateStr(s.past)+' nachgetragen. In der Woche sind es jetzt '+daysIn(monday(s.past))+' von 3 Trainings.' : (wc>=3?"Wochenziel erreicht.":"Das war Training "+wc+" von 3 in dieser Woche."))+' Nächstes Mal ist Tag '+nextDay()+' dran.</p></header>';
   if(s.won) h += '<section class="card stack" style="align-items:center;text-align:center"><span class="node prizeN won">'+HEAD+'</span><h2>Kopfhörer verdient!</h2><p class="muted">Du warst 13 Wochen lang jede Woche mindestens dreimal trainieren. Das schaffen die wenigsten. Zeig diese Seite vor und hol dir dein Geschenk ab.</p></section>';
   else if(s.weekDone) h += '<section class="card stack goal"><h3>Woche geschafft</h3><div class="row"><div class="bar"><i style="width:'+(gw/GOAL*100)+'%"></i></div><span class="prize">'+HEAD+'</span></div><p class="small muted">'+gw+' von '+GOAL+' Wochen auf dem Weg zu deinen Kopfhörern.</p></section>';
@@ -1090,7 +1160,7 @@ function viewProgress(){
   h += '<h2>Deine Gewichte</h2>';
   order.forEach(function(ex){
     var hh = hist(ex); if(!hh.length) return;
-    var e = EX[ex], vals = hh.map(function(y){ return topW(y.sets); }), b = best([].concat.apply([],hh.map(function(y){return y.sets;})));
+    var e = EX[ex], vals = hh.map(function(y){ return topW(y.sets); }), b = record(ex);
     var diff = vals[vals.length-1] - vals[0];
     var dTxt = hh.length < 2 ? "erster Eintrag" : (diff === 0 ? "gleiches Gewicht wie am Anfang" : (diff>0?"+":"−")+de(Math.abs(diff))+" kg seit dem Start");
     h += '<section class="card stack"><div class="row between"><h3>'+e.n+'</h3><span class="num" style="font-weight:700;white-space:nowrap">'+(vals[vals.length-1]?de(vals[vals.length-1])+" kg":"ohne Gew.")+'</span></div>' +
@@ -1109,7 +1179,7 @@ function viewWeeks(){
   h += '<section class="card stack goal"><div class="label">Stand</div><div class="row between"><span class="big">'+gw+' <span class="small muted">von '+GOAL+' Wochen</span></span><span class="prize'+(state.reward?' won':'')+'">'+HEAD+'</span></div>' +
        '<div class="bar"><i style="width:'+(gw/GOAL*100)+'%"></i></div>' +
        '<p class="small muted">'+(state.reward ? 'Am '+dateStr(state.reward)+' geschafft. Die Kopfhörer gehören dir.' : BONUS+' Wochen gutgeschrieben + '+c+(c===1?' Woche':' Wochen')+' am Stück geschafft. Noch '+(GOAL-gw)+(GOAL-gw===1?' Woche':' Wochen')+' bis zu den Kopfhörern.')+'</p>' +
-       '<p class="small">'+curWeekText(ch.cur)+'</p></section>';
+       (state.reward ? '' : '<p class="small">'+curWeekText(ch.cur)+'</p>')+'</section>';
   h += missingCard();
   h += '<section class="card stack"><details'+(ui.rulesOpen?' open':'')+' id="rulesBox"><summary>So wird gezählt</summary><ul class="rules" style="padding-top:8px">' +
        '<li><b>3 Trainingstage pro Woche</b> (Montag bis Sonntag), dann zählt die Woche.</li>' +
@@ -1189,7 +1259,19 @@ function openSheet(title,text,okLabel,okAct,cancelLabel){
   sheet.innerHTML = '<div class="card stack" role="dialog" aria-modal="true" aria-label="'+title+'"><h2>'+title+'</h2><p class="muted">'+text+'</p>' +
     '<button class="btn" data-act="'+okAct+'">'+okLabel+'</button><button class="btn ghost" data-act="closeSheet">'+cancelLabel+'</button></div>';
 }
+sheet.addEventListener("click",function(ev){ if(ev.target === sheet) closeSheet(); });
+document.addEventListener("keydown",function(ev){ if(ev.key === "Escape" && !sheet.hidden) closeSheet(); });
 function closeSheet(){ sheet.hidden = true; sheet.innerHTML = ""; }
+function pastText(){
+  var p = ui.past, t = pastTime(p.date);
+  return t ? (p.day==="K" ? "Cardio" : "Tag "+p.day+" · "+DAYS[p.day].title)+" am "+dateStr(t) : "Bitte ein Datum bis heute wählen.";
+}
+// nur die Anzeige anpassen, damit der Kalender beim Blättern offen bleibt
+function pastUpdate(){
+  document.getElementById("pastTxt").textContent = pastText();
+  document.getElementById("pastGo").disabled = !pastTime(ui.past.date);
+  sheet.querySelectorAll('[data-act="pastDay"]').forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.day === ui.past.day); });
+}
 function pastSheet(){
   var p = ui.past, today = isoDay(Date.now()), t = pastTime(p.date);
   sheet.className = "sheet"; sheet.hidden = false;
@@ -1197,30 +1279,48 @@ function pastSheet(){
     '<label class="stack" style="gap:6px"><span class="label">Wann?</span><input class="field" type="date" id="pastDate" max="'+today+'" value="'+p.date+'"></label>' +
     '<div class="stack" style="gap:6px"><span class="label">Was hast du gemacht?</span><div class="seg four" role="group" aria-label="Trainingstag">' + ORDER.concat("K").map(function(k){
       return '<button data-act="pastDay" data-day="'+k+'" aria-pressed="'+(k===p.day)+'">'+(k==="K"?'Cardio':'Tag '+k)+'</button>';
-    }).join("") + '</div><p class="small muted">'+(p.day==="K" ? 'Cardio' : 'Tag '+p.day+' · '+DAYS[p.day].title)+(t ? ' am '+dateStr(t) : '')+'</p></div>' +
-    '<button class="btn" data-act="pastGo"'+(t?'':' disabled style="opacity:.5"')+'>Weiter</button><button class="btn ghost" data-act="closeSheet">Abbrechen</button></div>';
+    }).join("") + '</div><p class="small muted" id="pastTxt">'+pastText()+'</p></div>' +
+    '<button class="btn" id="pastGo" data-act="pastGo"'+(t?'':' disabled')+'>Weiter</button><button class="btn ghost" data-act="closeSheet">Abbrechen</button></div>';
 }
 
 /* ---------- Pausen-Timer ---------- */
-var buzzed = true;
+var buzzed = true, restSeen = {end:0,len:1};
 function tick(){
   if(isCardio()){ cardioTick(); return; }
   var t = document.getElementById("restTime"); if(!t || !state.draft) return;
   var left = Math.ceil((state.draft.restEnd - Date.now())/1000), lab = document.getElementById("restLabel"), skip = document.getElementById("skipRest");
+  var bar = document.getElementById("restBar"), full = 0;
   if(left > 0){
+    if(state.draft.restEnd !== restSeen.end) restSeen = {end:state.draft.restEnd,len:left};
+    full = left/restSeen.len;
     t.textContent = Math.floor(left/60)+":"+("0"+left%60).slice(-2); lab.textContent = "Pause"; skip.hidden = false;
   } else {
-    t.textContent = Math.floor((Date.now()-state.draft.start)/6e4)+" min"; lab.textContent = "Trainingszeit"; skip.hidden = true;
-    if(!buzzed){ buzzed = true; tone([880,1175],0.25); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} }
+    // 20 Sekunden lang deutlich zeigen, dass es weitergeht (auf dem iPhone bleibt der Ton oft stumm)
+    var go = state.draft.restEnd > 0 && left > -20;
+    t.textContent = go ? "Los geht’s!" : Math.floor((Date.now()-state.draft.start)/6e4)+" min"; lab.textContent = go ? "Pause vorbei" : "Trainingszeit"; skip.hidden = true;
+    if(!buzzed){ buzzed = true; if(left > -20){ tone([880,1175],0.25); try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} } }
   }
+  dock.classList.toggle("go", left <= 0 && state.draft.restEnd > 0 && left > -20);
+  if(bar) bar.style.transform = "scaleX("+full+")";
 }
 setInterval(tick,500);
 
 var lock = null;
 function wake(){ try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ lock = l; }).catch(function(){}); }catch(e){} }
 function unwake(){ try{ if(lock){ lock.release(); lock = null; } }catch(e){} }
-document.addEventListener("visibilitychange",function(){ if(!document.hidden && state.draft) wake(); });
-document.addEventListener("toggle",function(ev){ if(ev.target && ev.target.id === "planBox") ui.planOpen = ev.target.open; if(ev.target && ev.target.id === "rulesBox") ui.rulesOpen = ev.target.open; },true);
+document.addEventListener("visibilitychange",function(){ 
+  if(document.hidden) return;
+  if(syncIn()){ closeSheet(); render(); }
+  if(state.draft){ if(!isPast()) wake(); return; }
+  // App lag über Nacht offen: neu laden, damit Tag, Woche und App-Version stimmen
+  if(dayKey(Date.now()) !== bootDay && sheet.hidden && !ui.summary){
+    bootDay = dayKey(Date.now());
+    if(navigator.onLine !== false) location.reload(); else render();
+  }
+});
+var bootDay = dayKey(Date.now());
+window.addEventListener("storage",function(ev){ if(ev.key === KEY && syncIn()){ closeSheet(); render(); } });
+document.addEventListener("toggle",function(ev){ if(ev.target && ev.target.dataset && ev.target.dataset.ex) (ui.cue = ui.cue || {})[ev.target.dataset.ex] = ev.target.open; if(ev.target && ev.target.id === "planBox") ui.planOpen = ev.target.open; if(ev.target && ev.target.id === "rulesBox") ui.rulesOpen = ev.target.open; },true);
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click",function(ev){
@@ -1229,6 +1329,11 @@ document.addEventListener("click",function(ev){
   switch(act){
     case "tab": ui.tab = el.dataset.tab; render(); window.scrollTo(0,0); break;
     case "day": ui.day = el.dataset.day; ui.planOpen = true; render(); break;
+    case "say":
+      ui.say++; var bu = document.getElementById("bubble"), ms = el.querySelector(".mascot");
+      if(bu) bu.textContent = DAILY[(DAILY.indexOf(bu.textContent)+1) % DAILY.length];
+      if(ms){ ms.classList.remove("hop"); void ms.getBoundingClientRect(); ms.classList.add("hop"); setTimeout(function(){ ms.classList.remove("hop"); }, 520); }
+      break;
     case "swap":
       var slot = null; ORDER.forEach(function(k){ DAYS[k].slots.forEach(function(y){ if(y.id === el.dataset.slot) slot = y; }); });
       if(slot){ state.swaps[slot.id] = slot.opts[(slot.opts.indexOf(chosen(slot))+1) % slot.opts.length]; ui.planOpen = true; save(); render(); }
@@ -1237,7 +1342,7 @@ document.addEventListener("click",function(ev){
     case "startCardio": startCardio(); break;
     case "pastOpen":
       var y = Date.now() - 864e5; ui.past = {date:isoDay(y),day:dayAt(pastTime(isoDay(y))),manual:false}; pastSheet(); break;
-    case "pastDay": ui.past.day = el.dataset.day; ui.past.manual = true; pastSheet(); break;
+    case "pastDay": ui.past.day = el.dataset.day; ui.past.manual = true; pastUpdate(); break;
     case "pastGo":
       var pt = pastTime(ui.past.date); if(!pt){ toast("Bitte ein Datum bis heute wählen."); break; }
       closeSheet(); ui.tab = "train";
@@ -1245,7 +1350,7 @@ document.addEventListener("click",function(ev){
       break;
     case "histAll": ui.histAll = !ui.histAll; render(); break;
     case "logAll": ui.logAll = !ui.logAll; render(); break;
-    case "noteOpen": noteSheet(el.dataset.k); break;
+    case "noteOpen": ui.noteNext = !!el.dataset.next; noteSheet(el.dataset.k); break;
     case "noteSet":
       var nk = ui.noteDay, r = el.dataset.r, txtEl = document.getElementById("noteTxt"), txt = txtEl ? txtEl.value.trim().slice(0,200) : "";
       if(r === "other" && !txt){ toast("Schreib den Grund kurz ins Notizfeld."); if(txtEl) txtEl.focus(); break; }
@@ -1253,6 +1358,8 @@ document.addEventListener("click",function(ev){
       state.notes[nk] = {r:r,text:txt,at:Date.now()};
       logIt((had ? "Grund geändert" : "Grund eingetragen")+" für "+dateStr(keyTime(nk))+": "+REASONS[r]+(txt?" ("+txt+")":""));
       save(); closeSheet(); render(); toast(r === "sick" ? "Gute Besserung. Der Tag ist entschuldigt." : "Grund gespeichert.");
+      // von der Startseite aus gleich den nächsten offenen Tag zeigen
+      var open = ui.noteNext ? missingDays() : []; if(open.length) noteSheet(open[0]);
       break;
     case "noteDel":
       if(state.notes[ui.noteDay]){ logIt("Grund gelöscht für "+dateStr(keyTime(ui.noteDay))); delete state.notes[ui.noteDay]; save(); }
@@ -1284,24 +1391,34 @@ document.addEventListener("click",function(ev){
     case "inc": case "dec":
       it = state.draft.items[+el.dataset.i]; s = it.sets[+el.dataset.j];
       var f = el.dataset.f, d = (act === "inc" ? 1 : -1) * (f === "w" ? EX[it.ex].step : 1);
-      s[f] = Math.max(0, Math.round((s[f] + d)*100)/100);
+      s[f] = Math.min(f === "w" ? 999 : 200, Math.max(0, Math.round((s[f] + d)*100)/100)); if(!s.r) uncheck(+el.dataset.i,+el.dataset.j);
       inp = document.getElementById(f+"-"+el.dataset.i+"-"+el.dataset.j); if(inp) inp.value = f === "w" ? de(s.w) : s.r;
       // ein geändertes Gewicht gilt auch für die folgenden offenen Sätze der Übung
       if(f === "w") it.sets.forEach(function(z,j){ if(j > +el.dataset.j && (!z.done || isPast())){ z.w = s.w; var o = document.getElementById("w-"+el.dataset.i+"-"+j); if(o) o.value = de(z.w); } });
       save(); break;
     case "check":
       it = state.draft.items[+el.dataset.i]; s = it.sets[+el.dataset.j];
+      if(!s.done && !s.r){ toast("Trag erst ein, wie viele Wiederholungen du geschafft hast."); break; }
       s.done = !s.done; el.setAttribute("aria-pressed", s.done);
       document.getElementById("set-"+el.dataset.i+"-"+el.dataset.j).classList.toggle("done", s.done);
       c = counts();
+      var secEl = document.getElementById("ex-"+el.dataset.i), full = it.sets.every(function(z){ return z.done; });
+      if(secEl) secEl.classList.toggle("alldone", full);
       if(isPast()){ save(); updProg(); break; }
       if(s.done){
+        // Training von gestern geöffnet, aber noch nichts gemacht: es beginnt erst jetzt
+        if(c.done === 1 && dayKey(state.draft.start) !== dayKey(Date.now())) state.draft.start = Date.now();
+        state.draft.last = Date.now();
         tone([660,880],0.18); xpFloat("+10 XP");
         if(c.done < c.total){ state.draft.restEnd = Date.now() + EX[it.ex].rest*1000; buzzed = false; }
-        if(it.sets.every(function(z){ return z.done; }) && c.done < c.total) toast(TOASTS[(+el.dataset.i + state.sessions.length) % TOASTS.length]);
+        var pb = record(it.ex);
+        if(pb && !ui.pb[it.ex] && beats(s,pb,EX[it.ex].inv)){
+          ui.pb[it.ex] = 1; confetti(50); toast("Neue Bestleistung: "+kg(s.w,EX[it.ex])+" × "+s.r+"!");
+        } else if(full && c.done < c.total) toast(TOASTS[(+el.dataset.i + state.sessions.length) % TOASTS.length]);
       } else { state.draft.restEnd = 0; buzzed = true; }
       save(); updProg(); tick();
-      if(s.done && c.done === c.total) finish();
+      if(s.done && c.done === c.total){ state.draft.restEnd = 0; buzzed = true; save(); tick(); openSheet("Alle Sätze geschafft!", "Stimmen Gewicht und Wiederholungen? Dann speichern und feiern.", "Training speichern", "endNow", "Noch etwas ändern"); }
+      else if(s.done && full) nextExercise(+el.dataset.i);
       break;
     case "addSet":
       it = state.draft.items[+el.dataset.i]; var l = it.sets[it.sets.length-1];
@@ -1323,7 +1440,7 @@ document.addEventListener("click",function(ev){
     case "endNow": endWorkout(); break;
     case "discard": state.draft = null; save(); closeSheet(); render(); window.scrollTo(0,0); break;
     case "closeSheet": closeSheet(); break;
-    case "closeSummary": ui.summary = null; ui.tab = "train"; render(); window.scrollTo(0,0); break;
+    case "closeSummary": if(Date.now() - ui.sumAt < 700) break; ui.summary = null; ui.tab = "train"; render(); window.scrollTo(0,0); break;
   }
 });
 document.addEventListener("change",function(ev){
@@ -1331,24 +1448,26 @@ document.addEventListener("change",function(ev){
   if(el.id === "pastDate" && ui.past){
     ui.past.date = el.value;
     if(!ui.past.manual && ui.past.day !== "K"){ var pt = pastTime(el.value); if(pt) ui.past.day = dayAt(pt); }
-    pastSheet(); return;
+    pastUpdate(); return;
   }
   if(el.id === "cMin" && isCardio()){ setCardioMin(parseNum(el.value) || 5); return; }
   if(!el.dataset || !el.dataset.f || !state.draft) return;
   var it = state.draft.items[+el.dataset.i], s = it.sets[+el.dataset.j], f = el.dataset.f;
   if(f === "w"){
-    s.w = Math.round(parseNum(el.value)*100)/100; el.value = de(s.w);
+    s.w = Math.min(999, Math.round(parseNum(el.value)*100)/100); el.value = de(s.w);
     it.sets.forEach(function(z,j){ if(j > +el.dataset.j && (!z.done || isPast())){ z.w = s.w; var o = document.getElementById("w-"+el.dataset.i+"-"+j); if(o) o.value = de(z.w); } });
-  } else { s.r = Math.round(parseNum(el.value)); el.value = s.r; }
+  } else { s.r = Math.min(200, Math.round(parseNum(el.value))); el.value = s.r; if(!s.r) uncheck(+el.dataset.i,+el.dataset.j); }
   save();
 });
 document.addEventListener("focusin",function(ev){ if(ev.target.dataset && (ev.target.dataset.f || ev.target.id === "cMin") && ev.target.select) ev.target.select(); });
 
 load();
-if(state.draft) wake();
+if(state.draft){ if(!isPast()) wake(); buzzed = state.draft.restEnd <= Date.now(); }
 render();
 checkHash();
 window.addEventListener("hashchange", checkHash);
+// Damit die App auch ohne Netz im Studio startet. Mit Netz kommt immer die neueste Version.
+try{ if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){}
 })();
 </script>
 
